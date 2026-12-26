@@ -16,6 +16,7 @@ $feedmint_options = array(
 	'feedmint_last_audit',
 	'feedmint_audit_in_progress',
 	'feedmint_last_cloud_audit',
+	'feedmint_last_cloud_report',
 	'feedmint_logs',
 );
 

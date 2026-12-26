@@ -14,8 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Cloud_Bridge {
 
-	const API_BASE          = 'https://feedmint.xianyuhouse.site';
-	const LAST_CLOUD_OPTION = 'feedmint_last_cloud_audit';
+	const API_BASE                  = 'https://feedmint.xianyuhouse.site';
+	const LAST_CLOUD_OPTION         = 'feedmint_last_cloud_audit';
+	const LEGACY_LAST_CLOUD_OPTION  = 'feedmint_last_cloud_report';
 
 	/**
 	 * Register admin-ajax handlers only (zero frontend hooks).
@@ -192,6 +193,10 @@ class Cloud_Bridge {
 	 */
 	public static function get_last_report() {
 		$report = get_option( self::LAST_CLOUD_OPTION, null );
-		return is_array( $report ) ? $report : null;
+		if ( is_array( $report ) ) {
+			return $report;
+		}
+		$legacy = get_option( self::LEGACY_LAST_CLOUD_OPTION, null );
+		return is_array( $legacy ) ? $legacy : null;
 	}
 }

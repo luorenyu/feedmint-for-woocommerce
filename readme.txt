@@ -4,7 +4,7 @@ Tags: woocommerce, google-shopping, product-feed, gtin, merchant-center
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ FeedMint for WooCommerce generates clean, valid Google Shopping RSS 2.0 XML prod
 
 * **WooCommerce HPOS & Action Scheduler Native:** Declares full `custom_order_tables` compatibility and builds XML feeds in 100-product chunks.
 * **Atomic File Swaps:** Builds into a temporary `.xml.tmp.<run_id>` file, validates XML well-formedness, and atomically replaces the live feed so a failed build never blanks out your URL.
-* **Product & Variation GMC Fields:** Adds GTIN (with WooCommerce 9.2+ `_global_unique_id` fallback), MPN (optional SKU fallback), Brand (with `product_brand` taxonomy fallback), Condition, Google Product Category (bundled offline taxonomy autocomplete), `g:video_link`, `g:custom_label_0`, and per-item exclusion.
+* **Product & Variation GMC Fields:** Adds GTIN (with WooCommerce 9.2+ `_global_unique_id` fallback), MPN (optional SKU fallback), Brand (with `product_brand` taxonomy fallback), Condition, Google Product Category (bundled offline taxonomy autocomplete), readable color/size labels, up to 5 `g:additional_image_link` gallery images, `g:shipping_weight`, `g:video_link`, `g:custom_label_0`, and per-item exclusion.
 * **GS1 Mod-10 Check-Digit Validation:** Validates GTIN-8/12/13/14, never emits empty `<g:gtin/>` tags, and automatically outputs `<g:identifier_exists>no</g:identifier_exists>` when valid GTIN and brand+MPN pair are absent.
 * **Tax & Currency Fidelity:** Uses `wc_get_price_to_display()` respecting `woocommerce_tax_display_shop` and your store base currency.
 * **Zero SEO Schema Conflicts:** Outputs zero HTML, CSS, JavaScript, or JSON-LD on storefront pages.
@@ -60,6 +60,13 @@ No. FeedMint outputs zero frontend HTML, JavaScript, CSS, or JSON-LD on storefro
 Yes. It declares full `custom_order_tables` compatibility on `before_woocommerce_init`.
 
 == Changelog ==
+
+= 1.1.0 =
+* Fixed expired and future scheduled sale prices so `g:sale_price` is only emitted while actively on sale.
+* Switched feed pagination from offset to ID-cursor (`last_product_id`) and added `start_manual_build()` to keep manual rebuilds responsive on larger catalogs.
+* Resolved readable taxonomy term names for `g:color` and `g:size`, added up to 5 `<g:additional_image_link>` gallery images, and emitted `<g:shipping_weight>` (`lbs` normalized to `lb`).
+* Upgraded Tab 3 persisted Live URL Check table to display full KPI metrics, Feed vs Live mismatch diffs, fix hints, safe URL links, and live async batch progress.
+* Raised category mapping list cap to 500 terms and refined native WordPress admin styling with zero external assets.
 
 = 1.0.0 =
 * Initial release with Action Scheduler chunked atomic Google Shopping RSS 2.0 XML builds, HPOS compatibility, GS1 GTIN validator, bundled offline Google Product Taxonomy subset, local static pre-flight auditor, and opt-in Cloud Live URL check tab.

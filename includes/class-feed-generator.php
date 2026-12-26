@@ -20,6 +20,14 @@ class Feed_Generator {
 	const RUN_STATE_OPTION     = 'feedmint_run_state';
 	const MAX_TITLE_LEN        = 150;
 	const MAX_DESC_LEN         = 5000;
+	const MAX_EXTRA_IMAGES     = 5;
+
+	/**
+	 * Active minimum product ID cursor for scoped posts_where filtering.
+	 *
+	 * @var int
+	 */
+	private static $cursor_min_id = 0;
 
 	/**
 	 * Register Action Scheduler hooks.
@@ -27,6 +35,20 @@ class Feed_Generator {
 	public static function init() {
 		add_action( self::HOOK_SCHEDULED_START, array( __CLASS__, 'start_async_build' ) );
 		add_action( self::HOOK_BATCH, array( __CLASS__, 'process_batch' ), 10, 2 );
+	}
+
+	/**
+	 * Scoped posts_where filter advancing ID-cursor pagination safely.
+	 *
+	 * @param string $where Existing WHERE clause.
+	 * @return string
+	 */
+	public static function filter_posts_where_after_id( $where ) {
+		global $wpdb;
+		if ( self::$cursor_min_id > 0 && isset( $wpdb->posts ) ) {
+			$where .= $wpdb->prepare( " AND {$wpdb->posts}.ID > %d", self::$cursor_min_id );
+		}
+		return $where;
 	}
 
 	/**
@@ -54,13 +76,39 @@ class Feed_Generator {
 	}
 
 	/**
+	 * Smart manual build trigger: synchronous for small catalogs (<= 100 published products),
+	 * Action Scheduler background queue for larger catalogs when available.
+	 *
+	 * @return array Array containing mode ('sync'|'async') and result/state payload.
+	 */
+	public static function start_manual_build() {
+		$counts    = wp_count_posts( 'product' );
+		$published = ( is_object( $counts ) && isset( $counts->publish ) ) ? (int) $counts->publish : 0;
+
+		if ( $published > self::BATCH_SIZE && function_exists( 'as_enqueue_async_action' ) ) {
+			$state = self::start_async_build( true );
+			return array(
+				'mode'  => 'async',
+				'state' => $state,
+			);
+		}
+
+		$res = self::run_sync_build();
+		return array(
+			'mode'   => 'sync',
+			'result' => $res,
+		);
+	}
+
+	/**
 	 * Start a new async Action Scheduler chunked build (falls back to sync if AS missing).
 	 *
+	 * @param bool $force Whether to run even when scheduled feed_enabled toggle is off.
 	 * @return array Run state metadata.
 	 */
-	public static function start_async_build() {
+	public static function start_async_build( $force = false ) {
 		$settings = Settings::get();
-		if ( 'yes' !== $settings['feed_enabled'] ) {
+		if ( ! $force && 'yes' !== $settings['feed_enabled'] ) {
 			return array( 'status' => 'disabled' );
 		}
 
@@ -81,7 +129,7 @@ class Feed_Generator {
 	}
 
 	/**
-	 * Execute a complete synchronous build (for CLI, tests, or non-AS fallback).
+	 * Execute a complete synchronous build (for CLI, tests, or small catalogs).
 	 *
 	 * @return array Final run state.
 	 */
@@ -91,15 +139,15 @@ class Feed_Generator {
 			return $state;
 		}
 
-		$offset = 0;
-		$guard  = 0;
+		$last_product_id = 0;
+		$guard           = 0;
 		while ( $guard < 5000 ) {
-			$result = self::process_batch( $state['run_id'], $offset, true );
+			$result = self::process_batch( $state['run_id'], $last_product_id, true );
 			$guard++;
 			if ( ! is_array( $result ) || 'running' !== $result['status'] ) {
 				return is_array( $result ) ? $result : self::get_run_state();
 			}
-			$offset = (int) $result['next_offset'];
+			$last_product_id = isset( $result['last_product_id'] ) ? (int) $result['last_product_id'] : 0;
 		}
 
 		return self::get_run_state();
@@ -148,30 +196,29 @@ class Feed_Generator {
 		Local_Auditor::start_run();
 
 		$state = array(
-			'status'        => 'running',
-			'run_id'        => $run_id,
-			'tmp_path'      => $tmp_path,
-			'live_path'     => $live_path,
-			'offset'        => 0,
-			'next_offset'   => 0,
-			'parent_count'  => 0,
-			'item_count'    => 0,
-			'started_at'    => gmdate( 'c' ),
-			'updated_at'    => gmdate( 'c' ),
+			'status'          => 'running',
+			'run_id'          => $run_id,
+			'tmp_path'        => $tmp_path,
+			'live_path'       => $live_path,
+			'last_product_id' => 0,
+			'parent_count'    => 0,
+			'item_count'      => 0,
+			'started_at'      => gmdate( 'c' ),
+			'updated_at'      => gmdate( 'c' ),
 		);
 		update_option( self::RUN_STATE_OPTION, $state, 'no' );
 		return $state;
 	}
 
 	/**
-	 * Process one batch of 100 parent products.
+	 * Process one batch of 100 parent products using stable ID-cursor pagination.
 	 *
-	 * @param string $run_id   Active run ID.
-	 * @param int    $offset   Pagination offset.
-	 * @param bool   $sync     Whether running synchronously.
+	 * @param string $run_id          Active run ID.
+	 * @param int    $last_product_id Exclusive lower-bound product ID cursor (0 starts from beginning).
+	 * @param bool   $sync            Whether running synchronously.
 	 * @return array Updated run state.
 	 */
-	public static function process_batch( $run_id, $offset = 0, $sync = false ) {
+	public static function process_batch( $run_id, $last_product_id = 0, $sync = false ) {
 		$state = self::get_run_state();
 		if ( empty( $state['run_id'] ) || $state['run_id'] !== $run_id || 'running' !== $state['status'] ) {
 			return $state;
@@ -188,24 +235,46 @@ class Feed_Generator {
 			$audit_state = Local_Auditor::start_run();
 		}
 
+		$cursor = max( 0, (int) $last_product_id );
+		if ( 0 === $cursor && ! empty( $state['last_product_id'] ) ) {
+			$cursor = (int) $state['last_product_id'];
+		}
+
 		// Do NOT pass 'visibility' => 'catalog' because wc_get_products excludes 'visible'.
-		$products = wc_get_products(
-			array(
-				'status'  => 'publish',
-				'type'    => array( 'simple', 'variable' ),
-				'limit'   => self::BATCH_SIZE,
-				'offset'  => (int) $offset,
-				'orderby' => 'ID',
-				'order'   => 'ASC',
-			)
-		);
+		// Use scoped posts_where ID cursor so concurrent edits cannot shift batch pages.
+		self::$cursor_min_id = $cursor;
+		add_filter( 'posts_where', array( __CLASS__, 'filter_posts_where_after_id' ), 10, 1 );
+		try {
+			$products = wc_get_products(
+				array(
+					'status'           => 'publish',
+					'type'             => array( 'simple', 'variable' ),
+					'limit'            => self::BATCH_SIZE,
+					'orderby'          => 'ID',
+					'order'            => 'ASC',
+					'suppress_filters' => false,
+				)
+			);
+		} finally {
+			remove_filter( 'posts_where', array( __CLASS__, 'filter_posts_where_after_id' ), 10 );
+			self::$cursor_min_id = 0;
+		}
 
 		$chunk_xml = '';
 		$emitted   = 0;
+		$max_id    = $cursor;
 
 		if ( is_array( $products ) && ! empty( $products ) ) {
 			foreach ( $products as $product ) {
-				if ( ! is_object( $product ) || ! method_exists( $product, 'get_catalog_visibility' ) ) {
+				if ( ! is_object( $product ) || ! method_exists( $product, 'get_id' ) ) {
+					continue;
+				}
+				$pid = (int) $product->get_id();
+				if ( $pid > $max_id ) {
+					$max_id = $pid;
+				}
+
+				if ( ! method_exists( $product, 'get_catalog_visibility' ) ) {
 					continue;
 				}
 				if ( ! in_array( $product->get_catalog_visibility(), array( 'visible', 'catalog' ), true ) ) {
@@ -233,17 +302,16 @@ class Feed_Generator {
 
 			update_option( Local_Auditor::IN_PROGRESS_KEY, $audit_state, 'no' );
 
-			$batch_count           = count( $products );
-			$state['parent_count'] = (int) $state['parent_count'] + $batch_count;
-			$state['item_count']   = (int) $state['item_count'] + $emitted;
-			$state['offset']       = (int) $offset;
-			$state['next_offset']  = (int) $offset + $batch_count;
-			$state['updated_at']   = gmdate( 'c' );
+			$batch_count              = count( $products );
+			$state['parent_count']    = (int) $state['parent_count'] + $batch_count;
+			$state['item_count']      = (int) $state['item_count'] + $emitted;
+			$state['last_product_id'] = $max_id;
+			$state['updated_at']      = gmdate( 'c' );
 
-			if ( $batch_count === self::BATCH_SIZE ) {
+			if ( $batch_count === self::BATCH_SIZE && $max_id > $cursor ) {
 				update_option( self::RUN_STATE_OPTION, $state, 'no' );
 				if ( ! $sync && function_exists( 'as_enqueue_async_action' ) ) {
-					as_enqueue_async_action( self::HOOK_BATCH, array( $run_id, $state['next_offset'] ), self::ACTION_GROUP );
+					as_enqueue_async_action( self::HOOK_BATCH, array( $run_id, $max_id ), self::ACTION_GROUP );
 				}
 				return $state;
 			}
@@ -269,15 +337,16 @@ class Feed_Generator {
 		$file_size    = file_exists( $live_path ) ? (int) filesize( $live_path ) : 0;
 
 		$done_state = array(
-			'status'       => 'completed',
-			'run_id'       => $run_id,
-			'live_path'    => $live_path,
-			'parent_count' => (int) $state['parent_count'],
-			'item_count'   => (int) $state['item_count'],
-			'file_size'    => $file_size,
-			'score'        => isset( $audit_report['score'] ) ? (int) $audit_report['score'] : 100,
-			'completed_at' => gmdate( 'c' ),
-			'updated_at'   => gmdate( 'c' ),
+			'status'          => 'completed',
+			'run_id'          => $run_id,
+			'live_path'       => $live_path,
+			'last_product_id' => $max_id,
+			'parent_count'    => (int) $state['parent_count'],
+			'item_count'      => (int) $state['item_count'],
+			'file_size'       => $file_size,
+			'score'           => isset( $audit_report['score'] ) ? (int) $audit_report['score'] : 100,
+			'completed_at'    => gmdate( 'c' ),
+			'updated_at'      => gmdate( 'c' ),
 		);
 		update_option( self::RUN_STATE_OPTION, $done_state, 'no' );
 		Settings::add_log(
@@ -354,22 +423,21 @@ class Feed_Generator {
 		$price_display = ( '' !== $tax_reg ) ? wc_get_price_to_display( $product, array( 'price' => $tax_reg ) ) : wc_get_price_to_display( $product );
 		$price_num     = is_numeric( $price_display ) ? round( (float) $price_display, 2 ) : 0.0;
 
+		// Emit sale_price ONLY while product is actively on sale (never expired or future scheduled sales).
 		$sale_num       = null;
 		$effective_date = '';
 		if ( $product->is_on_sale() && '' !== $tax_sale ) {
 			$sale_display = wc_get_price_to_display( $product, array( 'price' => $tax_sale ) );
 			if ( is_numeric( $sale_display ) ) {
-				$sale_num = round( (float) $sale_display, 2 );
-				$from     = $product->get_date_on_sale_from();
-				$to       = $product->get_date_on_sale_to();
-				if ( $from && $to ) {
-					$effective_date = $from->date( 'c' ) . '/' . $to->date( 'c' );
+				$candidate = round( (float) $sale_display, 2 );
+				if ( $candidate > 0 && $candidate < $price_num ) {
+					$sale_num = $candidate;
+					$from     = $product->get_date_on_sale_from();
+					$to       = $product->get_date_on_sale_to();
+					if ( $from && $to ) {
+						$effective_date = $from->date( 'c' ) . '/' . $to->date( 'c' );
+					}
 				}
-			}
-		} elseif ( '' !== $tax_sale && is_numeric( $tax_sale ) ) {
-			$sale_display = wc_get_price_to_display( $product, array( 'price' => $tax_sale ) );
-			if ( is_numeric( $sale_display ) ) {
-				$sale_num = round( (float) $sale_display, 2 );
 			}
 		}
 
@@ -400,6 +468,51 @@ class Feed_Generator {
 		$raw_image_url = $image_id ? (string) wp_get_attachment_image_url( $image_id, 'full' ) : '';
 		$image_url     = self::strip_same_host_ver_query( $raw_image_url );
 
+		// Up to 5 additional gallery images (deduplicated against main image).
+		$gallery_ids = method_exists( $product, 'get_gallery_image_ids' ) ? $product->get_gallery_image_ids() : array();
+		if ( empty( $gallery_ids ) && $parent && method_exists( $parent, 'get_gallery_image_ids' ) ) {
+			$gallery_ids = $parent->get_gallery_image_ids();
+		}
+		$additional_images = array();
+		$seen_images       = array();
+		if ( '' !== $image_url ) {
+			$seen_images[ $image_url ] = true;
+		}
+		if ( is_array( $gallery_ids ) ) {
+			foreach ( $gallery_ids as $gid ) {
+				if ( count( $additional_images ) >= self::MAX_EXTRA_IMAGES ) {
+					break;
+				}
+				$g_url = wp_get_attachment_image_url( (int) $gid, 'full' );
+				if ( ! $g_url ) {
+					continue;
+				}
+				$clean_g_url = self::strip_same_host_ver_query( (string) $g_url );
+				if ( '' !== $clean_g_url && ! isset( $seen_images[ $clean_g_url ] ) ) {
+					$additional_images[]         = $clean_g_url;
+					$seen_images[ $clean_g_url ] = true;
+				}
+			}
+		}
+
+		// Shipping weight formatted for GMC (normalize lbs -> lb).
+		$raw_weight = method_exists( $product, 'get_weight' ) ? $product->get_weight() : '';
+		if ( ( '' === $raw_weight || null === $raw_weight || (float) $raw_weight <= 0 ) && $parent && method_exists( $parent, 'get_weight' ) ) {
+			$raw_weight = $parent->get_weight();
+		}
+		$shipping_weight = '';
+		if ( is_numeric( $raw_weight ) && (float) $raw_weight > 0 ) {
+			$unit = strtolower( (string) get_option( 'woocommerce_weight_unit', 'kg' ) );
+			if ( 'lbs' === $unit ) {
+				$unit = 'lb';
+			}
+			if ( ! in_array( $unit, array( 'kg', 'g', 'lb', 'oz' ), true ) ) {
+				$unit = 'kg';
+			}
+			$formatted_w     = rtrim( rtrim( number_format( (float) $raw_weight, 4, '.', '' ), '0' ), '.' );
+			$shipping_weight = $formatted_w . ' ' . $unit;
+		}
+
 		$raw_gtin   = Product_Fields::resolve_raw_gtin( $product, $parent );
 		$valid_gtin = Gtin::is_valid( $raw_gtin ) ? $raw_gtin : '';
 		$brand      = self::clean_xml_text( Product_Fields::resolve_brand( $product, $parent, $settings ), 70 );
@@ -419,9 +532,9 @@ class Feed_Generator {
 				foreach ( $attrs as $key => $value ) {
 					$k = strtolower( (string) $key );
 					if ( false !== strpos( $k, 'color' ) || false !== strpos( $k, 'colour' ) ) {
-						$color = self::clean_xml_text( (string) $value, 100 );
+						$color = self::resolve_attribute_label( (string) $key, (string) $value );
 					} elseif ( false !== strpos( $k, 'size' ) ) {
-						$size = self::clean_xml_text( (string) $value, 100 );
+						$size = self::resolve_attribute_label( (string) $key, (string) $value );
 					}
 				}
 			}
@@ -440,6 +553,8 @@ class Feed_Generator {
 			'link'                      => $link,
 			'image_link'                => $image_url,
 			'image_link_original'       => $raw_image_url,
+			'additional_image_links'    => $additional_images,
+			'shipping_weight'           => $shipping_weight,
 			'availability'              => $availability,
 			'price_num'                 => $price_num,
 			'price'                     => number_format( $price_num, 2, '.', '' ) . ' ' . $currency,
@@ -462,6 +577,39 @@ class Feed_Generator {
 	}
 
 	/**
+	 * Resolve human-readable taxonomy term name for variation attributes when available.
+	 *
+	 * @param string $attr_key Attribute key (e.g. 'pa_color', 'attribute_pa_color', 'color').
+	 * @param string $raw_val  Raw slug or custom attribute value.
+	 * @return string
+	 */
+	public static function resolve_attribute_label( $attr_key, $raw_val ) {
+		$val = trim( $raw_val );
+		if ( '' === $val ) {
+			return '';
+		}
+		$taxonomy = $attr_key;
+		if ( 0 === strpos( $taxonomy, 'attribute_' ) ) {
+			$taxonomy = substr( $taxonomy, 10 );
+		}
+		if ( function_exists( 'taxonomy_exists' ) && function_exists( 'get_term_by' ) ) {
+			$candidates = array( $taxonomy );
+			if ( 0 !== strpos( $taxonomy, 'pa_' ) ) {
+				$candidates[] = 'pa_' . $taxonomy;
+			}
+			foreach ( $candidates as $tax_name ) {
+				if ( taxonomy_exists( $tax_name ) ) {
+					$term = get_term_by( 'slug', $val, $tax_name );
+					if ( $term && isset( $term->name ) && '' !== trim( (string) $term->name ) ) {
+						return self::clean_xml_text( (string) $term->name, 100 );
+					}
+				}
+			}
+		}
+		return self::clean_xml_text( $val, 100 );
+	}
+
+	/**
 	 * Render one RSS <item> block cleanly. Never emits empty <g:gtin/> or invalid V2 nested tags.
 	 *
 	 * @param array $item Normalized item array.
@@ -478,6 +626,11 @@ class Feed_Generator {
 		$xml .= '  <g:link>' . self::xml_escape( $item['link'] ) . "</g:link>\n";
 		if ( ! empty( $item['image_link'] ) ) {
 			$xml .= '  <g:image_link>' . self::xml_escape( $item['image_link'] ) . "</g:image_link>\n";
+		}
+		if ( ! empty( $item['additional_image_links'] ) && is_array( $item['additional_image_links'] ) ) {
+			foreach ( array_slice( $item['additional_image_links'], 0, self::MAX_EXTRA_IMAGES ) as $extra_img ) {
+				$xml .= '  <g:additional_image_link>' . self::xml_escape( $extra_img ) . "</g:additional_image_link>\n";
+			}
 		}
 		$xml .= '  <g:availability>' . self::xml_escape( $item['availability'] ) . "</g:availability>\n";
 		$xml .= '  <g:price>' . self::xml_escape( $item['price'] ) . "</g:price>\n";
@@ -508,6 +661,9 @@ class Feed_Generator {
 		}
 		if ( ! empty( $item['size'] ) ) {
 			$xml .= '  <g:size>' . self::xml_escape( $item['size'] ) . "</g:size>\n";
+		}
+		if ( ! empty( $item['shipping_weight'] ) ) {
+			$xml .= '  <g:shipping_weight>' . self::xml_escape( $item['shipping_weight'] ) . "</g:shipping_weight>\n";
 		}
 		if ( ! empty( $item['video_link'] ) && 1 === preg_match( '#^https?://#i', $item['video_link'] ) ) {
 			$xml .= '  <g:video_link>' . self::xml_escape( $item['video_link'] ) . "</g:video_link>\n";
@@ -678,12 +834,13 @@ class Feed_Generator {
 		Settings::add_log( 'error', $message );
 
 		$failed = array(
-			'status'       => 'error',
-			'run_id'       => isset( $state['run_id'] ) ? (string) $state['run_id'] : '',
-			'error'        => $message,
-			'parent_count' => isset( $state['parent_count'] ) ? (int) $state['parent_count'] : 0,
-			'item_count'   => isset( $state['item_count'] ) ? (int) $state['item_count'] : 0,
-			'updated_at'   => gmdate( 'c' ),
+			'status'          => 'error',
+			'run_id'          => isset( $state['run_id'] ) ? (string) $state['run_id'] : '',
+			'error'           => $message,
+			'last_product_id' => isset( $state['last_product_id'] ) ? (int) $state['last_product_id'] : 0,
+			'parent_count'    => isset( $state['parent_count'] ) ? (int) $state['parent_count'] : 0,
+			'item_count'      => isset( $state['item_count'] ) ? (int) $state['item_count'] : 0,
+			'updated_at'      => gmdate( 'c' ),
 		);
 		update_option( self::RUN_STATE_OPTION, $failed, 'no' );
 		return $failed;
