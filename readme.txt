@@ -4,46 +4,48 @@ Tags: woocommerce, google-shopping, product-feed, gtin, merchant-center
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Google Shopping RSS 2.0 XML feeds for WooCommerce with HPOS, atomic Action Scheduler builds, GS1 GTIN checks, and local pre-flight audits.
+Multi-channel WooCommerce product feeds with full Google taxonomy, Bulk Fixer, HPOS, atomic builds, and opt-in live price and trust audits.
 
 == Description ==
 
-FeedMint for WooCommerce generates clean, valid Google Shopping RSS 2.0 XML product feeds with zero Google Ads OAuth lock-in, zero storefront script/schema output, and zero bloated background queries.
+FeedMint for WooCommerce generates clean, valid product feeds for Google Shopping (RSS 2.0 XML), Meta/Facebook/Instagram Commerce XML, and Google/Merchant TSV with zero Google Ads OAuth lock-in and zero bloated background queries.
 
 **100% Free Local Plugin Features (No License Key Required):**
 
-* **WooCommerce HPOS & Action Scheduler Native:** Declares full `custom_order_tables` compatibility and builds XML feeds in 100-product chunks.
-* **Atomic File Swaps:** Builds into a temporary `.xml.tmp.<run_id>` file, validates XML well-formedness, and atomically replaces the live feed so a failed build never blanks out your URL.
-* **Product & Variation GMC Fields:** Adds GTIN (with WooCommerce 9.2+ `_global_unique_id` fallback), MPN (optional SKU fallback), Brand (with `product_brand` taxonomy fallback), Condition, Google Product Category (bundled offline taxonomy autocomplete), readable color/size labels, up to 5 `g:additional_image_link` gallery images, `g:shipping_weight`, `g:video_link`, `g:custom_label_0`, and per-item exclusion.
-* **GS1 Mod-10 Check-Digit Validation:** Validates GTIN-8/12/13/14, never emits empty `<g:gtin/>` tags, and automatically outputs `<g:identifier_exists>no</g:identifier_exists>` when valid GTIN and brand+MPN pair are absent.
-* **Tax & Currency Fidelity:** Uses `wc_get_price_to_display()` respecting `woocommerce_tax_display_shop` and your store base currency.
-* **Zero SEO Schema Conflicts:** Outputs zero HTML, CSS, JavaScript, or JSON-LD on storefront pages.
-* **Local Static Pre-Flight Auditor:** Calculates a 0-100 GMC Readiness Score with Critical and Warning findings and direct WooCommerce Edit links (capped at 500 stored rows so `wp_options` never bloats).
-* **Optional Opt-In Live URL Check:** Explicitly off by default. On request, triggers a remote public-URL check to catch stale-cache price mismatches, availability drift, duplicate JSON-LD schema conflicts, and broken product images.
+* **Full 5,595 Official Google Product Taxonomy:** Bundled offline `taxonomy-with-ids.en-US.txt` with fast AJAX fuzzy search across Feed Setup, Category Mapping, product editor, and Bulk Fixer.
+* **Multi-Feed Profiles & Channels:** Keep your primary `google-shopping-<12-hex>.xml` feed unchanged while creating, cloning, and managing independent Google RSS XML, Meta Catalog XML, and Merchant TSV feeds.
+* **Apparel, EU & High-Conversion Attributes:** Supports `g:gender`, `g:age_group`, `g:material`, `g:pattern`, `g:unit_pricing_measure`, `g:unit_pricing_base_measure`, `g:product_type`, `g:custom_label_0`..`4`, `g:multipack`, `g:is_bundle`, optional flat `g:shipping`, readable `color`/`size` taxonomy terms, up to 5 `g:additional_image_link` images, `g:shipping_weight`, and `g:video_link`.
+* **IF/THEN Rules & Title Optimizer:** Per-feed category/tag/price/stock/image exclusions, `{title}`/`{brand}`/`{color}`/`{size}`/`{sku}` templates, smart brand deduplication, promotional phrase stripping, ALL CAPS fixing, auto custom labels, and live 3-product rule preview.
+* **Complex WooCommerce Product Types:** Supports simple, variable, grouped (optional child expansion without duplicates), bundle, and composite products.
+* **Bulk Fixer Tab & Guided Onboarding:** Inline table editor with filters, category search, 25/page pagination, live GS1 Mod-10 check-digit badges, "Fill Blank Rows on Page", and Save & Rebuild.
+* **Context-Isolated Multi-Language & Multi-Currency:** Auto-detects WPML, Polylang, TranslatePress, WCML, CURCY, FOX (WOOCS), and Aelia with `try/finally` context restoration per batch.
+* **Opt-In Storefront Schema Fixer & Safe Cache Purge:** Strictly OFF by default. When explicitly enabled, fixes variable product `?attribute_...` JSON-LD offer mismatch, suppresses duplicate WooCommerce Product schema alongside Yoast SEO or Rank Math, and safely purges supported page caches (WP Rocket, LiteSpeed, W3 Total Cache, WP Super Cache, WP Fastest Cache, SG Optimizer) when installed.
+* **WooCommerce HPOS & Atomic Action Scheduler Builds:** Declares full `custom_order_tables` compatibility, uses ID-cursor pagination, writes to `.tmp.<run_id>`, validates well-formedness, and swaps atomically.
+* **Local Pre-Flight Auditor & Optional Cloud Live Check:** 0-100 GMC Readiness Score (including `APPAREL_MISSING_REQUIRED_ATTR`) capped at 500 stored rows, plus strictly opt-in Live URL & Store Trust Audit.
 
-**No affiliation disclaimer:** FeedMint for WooCommerce is an independent plugin and is not affiliated with, endorsed by, or sponsored by Google LLC or Automattic / WooCommerce.
+**No affiliation disclaimer:** FeedMint for WooCommerce is an independent plugin and is not affiliated with, endorsed by, or sponsored by Google LLC, Meta Platforms, or Automattic / WooCommerce.
 
 == Installation ==
 
 1. Upload the `feedmint-for-woocommerce` folder to `/wp-content/plugins/` or install the ZIP in WordPress Admin.
 2. Activate the plugin through the **Plugins** screen in WordPress.
-3. Open **WooCommerce -> FeedMint** to configure defaults, map categories, and click **Rebuild Feed Now**.
-4. Copy the generated XML URL into Google Merchant Center as a Scheduled Fetch feed.
+3. Open **WooCommerce -> FeedMint** to follow the 3-step setup, configure feeds and rules, and click **Rebuild Feed Now**.
+4. Copy the generated feed URL into Google Merchant Center or Meta Commerce Manager.
 
 == External Services ==
 
 This plugin operates completely locally by default and never contacts any external server automatically.
 
-When a store administrator **explicitly clicks** "Run Free 20-SKU Live Check" (or polls an active audit run) inside **WooCommerce -> FeedMint -> 3. Live URL Check (Cloud)**, the plugin connects to the FeedMint Cloud Auditor API hosted at:
+When a store administrator **explicitly clicks** "Run Free 20-SKU Live Check" (or polls an active audit run) inside **WooCommerce -> FeedMint -> 4. Live URL & Trust Audit (Cloud)**, the plugin connects to the FeedMint Cloud Auditor API hosted at:
 
 * **Endpoint Domain:** `https://feedmint.xianyuhouse.site`
-* **Data Transmitted:** Your public XML feed URL (for example, `https://example.com/wp-content/uploads/feedmint/google-shopping-xxxxxxxxxxxx.xml`), request source label (`wp-plugin`), and—only if manually configured—a least-privilege per-store authentication token (`fm_st_...`) or audit `runId`.
+* **Data Transmitted:** Your public feed URL (for example, `https://example.com/wp-content/uploads/feedmint/google-shopping-xxxxxxxxxxxx.xml`), request source label (`wp-plugin`), and—only if manually configured—a least-privilege per-store authentication token (`fm_st_...`) or audit `runId`.
 * **Data NOT Transmitted:** Zero customer PII, zero order data, zero user emails, zero wp-admin passwords, and no Agency master license keys.
-* **Purpose:** Fetch your publicly accessible XML feed and public product URLs as an outside visitor to detect stale-cache price/availability mismatches, conflicting JSON-LD schema, and broken images.
+* **Purpose:** Fetch your publicly accessible XML feed, public product URLs, and (optionally as part of the explicit audit) your public homepage and linked policy/contact pages (refund, shipping, privacy, terms, contact; max 6 requests) as an outside visitor to detect stale-cache price/availability mismatches, conflicting JSON-LD schema, broken images, and GMC Misrepresentation policy gaps.
 * **Privacy Policy:** https://feedmint.xianyuhouse.site/privacy.html
 * **Terms of Service:** https://feedmint.xianyuhouse.site/terms.html
 * **Support & Bug Reports:** https://github.com/luorenyu/feedmint-for-woocommerce/issues | https://feedmint.xianyuhouse.site/support.html | xianyuhouse@gmail.com
@@ -51,15 +53,25 @@ When a store administrator **explicitly clicks** "Run Free 20-SKU Live Check" (o
 == Frequently Asked Questions ==
 
 = Does this plugin require a license key or Google Ads OAuth? =
-No. All local WooCommerce XML generation, GS1 validation, and pre-flight auditing features are 100% free with no SKU caps or license key gate.
+No. All local WooCommerce multi-feed generation, full taxonomy search, Bulk Fixer, GS1 validation, and pre-flight auditing features are 100% free with no SKU caps or license key gate.
 
-= Will this conflict with Yoast SEO or Rank Math schema? =
-No. FeedMint outputs zero frontend HTML, JavaScript, CSS, or JSON-LD on storefront pages.
+= Will this modify my storefront or conflict with Yoast SEO / Rank Math? =
+No by default. Both `fix_variation_jsonld` and `dedupe_product_schema` are strictly OFF unless you explicitly enable them in **1. Feeds & Setup**. FeedMint never outputs frontend CSS, JavaScript, or raw `<script type="application/ld+json">` tags.
 
 = Does it work with WooCommerce HPOS? =
 Yes. It declares full `custom_order_tables` compatibility on `before_woocommerce_init`.
 
 == Changelog ==
+
+= 1.2.0 =
+* Bundled the full 5,595-entry official Google Product Taxonomy with fast AJAX fuzzy search across Setup, Category Mapping, Product Editor, and Bulk Fixer.
+* Added Apparel, EU, and high-conversion attributes (`g:gender`, `g:age_group`, `g:material`, `g:pattern`, `g:unit_pricing_measure`, `g:unit_pricing_base_measure`, `g:product_type`, `g:custom_label_0`..`4`, `g:multipack`, `g:is_bundle`, optional flat `g:shipping`) and `APPAREL_MISSING_REQUIRED_ATTR` local audit warning.
+* Added Multi-Feed Profiles with Google RSS 2.0 XML, Meta Catalog XML, and Google/Merchant TSV channels while preserving the default feed path unchanged.
+* Added IF/THEN feed rules, Title Optimizer (brand dedupe, promo stripping, ALL CAPS fix), auto custom labels, and live 3-product preview AJAX endpoint.
+* Added grouped (optional child expansion without duplicates), bundle, and composite product support.
+* Added opt-in (OFF by default) Storefront Variation JSON-LD Auto-Fixer, Yoast/Rank Math Product schema deduplicator, and safe multi-plugin cache purge helper with logs.
+* Added context-isolated multi-language and multi-currency engine (WPML, Polylang, TranslatePress, WCML, CURCY, FOX, Aelia) with `try/finally` restoration.
+* Upgraded admin UI to 5 native WordPress tabs adding Bulk Fixer (with live GS1 Mod-10 badges and Fill Blank Rows), 3-step onboarding, Store Trust audit card, and environment diagnostics.
 
 = 1.1.0 =
 * Fixed expired and future scheduled sale prices so `g:sale_price` is only emitted while actively on sale.

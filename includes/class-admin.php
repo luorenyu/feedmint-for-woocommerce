@@ -1,6 +1,6 @@
 <?php
 /**
- * Single WooCommerce submenu admin UI with 4 focused tabs.
+ * Single WooCommerce submenu admin UI with 5 focused native WordPress tabs.
  * Zero global admin_notices banners and zero storefront assets.
  *
  * @package FeedMint
@@ -16,7 +16,7 @@ class Admin {
 
 	const MENU_SLUG  = 'feedmint-for-woocommerce';
 	const PAGE_HOOK  = 'woocommerce_page_feedmint-for-woocommerce';
-	const VALID_TABS = array( 'setup', 'preflight', 'cloud', 'status' );
+	const VALID_TABS = array( 'setup', 'bulk', 'preflight', 'cloud', 'status' );
 
 	/**
 	 * Register admin-only hooks.
@@ -28,6 +28,10 @@ class Admin {
 		add_action( 'admin_post_feedmint_rebuild_feed', array( __CLASS__, 'handle_rebuild_feed' ) );
 		add_action( 'admin_post_feedmint_regenerate_url', array( __CLASS__, 'handle_regenerate_url' ) );
 		add_action( 'admin_post_feedmint_save_cloud_token', array( __CLASS__, 'handle_save_cloud_token' ) );
+		add_action( 'admin_post_feedmint_create_feed', array( __CLASS__, 'handle_create_feed' ) );
+		add_action( 'admin_post_feedmint_save_profile', array( __CLASS__, 'handle_save_profile' ) );
+		add_action( 'admin_post_feedmint_clone_feed', array( __CLASS__, 'handle_clone_feed' ) );
+		add_action( 'admin_post_feedmint_delete_feed', array( __CLASS__, 'handle_delete_feed' ) );
 	}
 
 	/**
@@ -45,14 +49,22 @@ class Admin {
 	}
 
 	/**
-	 * Enqueue styles and scripts strictly on our own submenu page.
+	 * Enqueue styles and scripts strictly on FeedMint admin page and WooCommerce product editor.
 	 *
 	 * @param string $hook Current admin page hook suffix.
 	 */
 	public static function enqueue_assets( $hook ) {
-		if ( self::PAGE_HOOK !== $hook ) {
+		$load = ( self::PAGE_HOOK === $hook );
+		if ( ! $load && ( 'post.php' === $hook || 'post-new.php' === $hook ) ) {
+			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+			if ( $screen && 'product' === $screen->post_type ) {
+				$load = true;
+			}
+		}
+		if ( ! $load ) {
 			return;
 		}
+
 		wp_enqueue_style(
 			'feedmint-admin',
 			FEEDMINT_PLUGIN_URL . 'assets/admin.css',
@@ -73,17 +85,21 @@ class Admin {
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 				'nonce'   => wp_create_nonce( 'feedmint_admin_nonce' ),
 				'strings' => array(
-					'running' => __( 'Running live URL check against your public XML feed...', 'feedmint-for-woocommerce' ),
-					'polling' => __( 'Audit running in cloud batches. Checking status...', 'feedmint-for-woocommerce' ),
-					'copied'  => __( 'Copied to clipboard.', 'feedmint-for-woocommerce' ),
-					'failed'  => __( 'Request failed.', 'feedmint-for-woocommerce' ),
+					'running'      => __( 'Running live URL & store trust check against your public feed...', 'feedmint-for-woocommerce' ),
+					'polling'      => __( 'Audit running in cloud batches. Checking status...', 'feedmint-for-woocommerce' ),
+					'copied'       => __( 'Copied to clipboard.', 'feedmint-for-woocommerce' ),
+					'failed'       => __( 'Request failed.', 'feedmint-for-woocommerce' ),
+					'validGtin'    => __( 'Valid', 'feedmint-for-woocommerce' ),
+					'invalidGtin'  => __( 'Invalid', 'feedmint-for-woocommerce' ),
+					'noTaxMatches' => __( 'No taxonomy matches found.', 'feedmint-for-woocommerce' ),
+					'previewEmpty' => __( 'No published products found to preview.', 'feedmint-for-woocommerce' ),
 				),
 			)
 		);
 	}
 
 	/**
-	 * Handle saving Tab 1 feed setup settings.
+	 * Handle saving Tab 1 global defaults, category mapping, and opt-in storefront fixer/cache toggles.
 	 */
 	public static function handle_save_settings() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
@@ -103,21 +119,28 @@ class Admin {
 			'default_brand'           => isset( $_POST['default_brand'] ) ? sanitize_text_field( wp_unslash( $_POST['default_brand'] ) ) : '',
 			'default_condition'       => isset( $_POST['default_condition'] ) ? sanitize_key( wp_unslash( $_POST['default_condition'] ) ) : 'new',
 			'default_google_category' => isset( $_POST['default_google_category'] ) ? sanitize_text_field( wp_unslash( $_POST['default_google_category'] ) ) : '',
+			'default_gender'          => isset( $_POST['default_gender'] ) ? sanitize_key( wp_unslash( $_POST['default_gender'] ) ) : '',
+			'default_age_group'       => isset( $_POST['default_age_group'] ) ? sanitize_key( wp_unslash( $_POST['default_age_group'] ) ) : '',
+			'default_shipping_rule'   => isset( $_POST['default_shipping_rule'] ) ? sanitize_text_field( wp_unslash( $_POST['default_shipping_rule'] ) ) : '',
 			'category_map'            => $clean_map,
 			'mpn_fallback_sku'        => isset( $_POST['mpn_fallback_sku'] ) ? 'yes' : 'no',
 			'exclude_out_of_stock'    => isset( $_POST['exclude_out_of_stock'] ) ? 'yes' : 'no',
+			'fix_variation_jsonld'    => isset( $_POST['fix_variation_jsonld'] ) ? 'yes' : 'no',
+			'dedupe_product_schema'   => isset( $_POST['dedupe_product_schema'] ) ? 'yes' : 'no',
+			'auto_purge_cache'        => isset( $_POST['auto_purge_cache'] ) ? 'yes' : 'no',
 		);
 
 		Settings::update( $input );
 		Feed_Generator::sync_recurring_schedule();
 		Settings::add_log( 'info', 'Saved Feed Setup settings.' );
 
-		wp_safe_redirect( self::tab_url( 'setup', 'saved' ) );
+		$feed_id = isset( $_POST['active_feed'] ) ? sanitize_key( wp_unslash( $_POST['active_feed'] ) ) : 'default';
+		wp_safe_redirect( self::tab_url( 'setup', 'saved', array( 'fm_feed' => $feed_id ) ) );
 		exit;
 	}
 
 	/**
-	 * Handle manual rebuild button (sync for small catalogs, Action Scheduler async for > 100).
+	 * Handle manual rebuild button for a selected feed profile.
 	 */
 	public static function handle_rebuild_feed() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
@@ -125,10 +148,11 @@ class Admin {
 		}
 		check_admin_referer( 'feedmint_rebuild_feed_action', 'feedmint_nonce' );
 
-		$outcome = Feed_Generator::start_manual_build();
+		$feed_id = isset( $_POST['feed_id'] ) ? sanitize_key( wp_unslash( $_POST['feed_id'] ) ) : 'default';
+		$outcome = Feed_Generator::start_manual_build( $feed_id );
 		$msg_key = ( isset( $outcome['mode'] ) && 'async' === $outcome['mode'] ) ? 'rebuild_queued' : 'rebuilt';
 
-		wp_safe_redirect( self::tab_url( 'setup', $msg_key ) );
+		wp_safe_redirect( self::tab_url( 'setup', $msg_key, array( 'fm_feed' => $feed_id ) ) );
 		exit;
 	}
 
@@ -141,16 +165,117 @@ class Admin {
 		}
 		check_admin_referer( 'feedmint_regenerate_url_action', 'feedmint_nonce' );
 
-		Settings::regenerate_feed_filename();
-		$outcome = Feed_Generator::start_manual_build();
+		$feed_id = isset( $_POST['feed_id'] ) ? sanitize_key( wp_unslash( $_POST['feed_id'] ) ) : 'default';
+		Feeds::regenerate_filename( $feed_id );
+		$outcome = Feed_Generator::start_manual_build( $feed_id );
 		$msg_key = ( isset( $outcome['mode'] ) && 'async' === $outcome['mode'] ) ? 'rebuild_queued' : 'regenerated';
 
-		wp_safe_redirect( self::tab_url( 'setup', $msg_key ) );
+		wp_safe_redirect( self::tab_url( 'setup', $msg_key, array( 'fm_feed' => $feed_id ) ) );
 		exit;
 	}
 
 	/**
-	 * Handle saving optional store-scoped cloud token and verification override token in Tab 3.
+	 * Handle creating a new multi-feed profile.
+	 */
+	public static function handle_create_feed() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+		}
+		check_admin_referer( 'feedmint_create_feed_action', 'feedmint_nonce' );
+
+		$name    = isset( $_POST['feed_name'] ) ? sanitize_text_field( wp_unslash( $_POST['feed_name'] ) ) : '';
+		$format  = isset( $_POST['feed_format'] ) ? sanitize_key( wp_unslash( $_POST['feed_format'] ) ) : 'google_rss';
+		$profile = Feeds::create(
+			array(
+				'name'   => '' !== $name ? $name : __( 'New Channel Feed', 'feedmint-for-woocommerce' ),
+				'format' => $format,
+			)
+		);
+		wp_safe_redirect( self::tab_url( 'setup', 'feed_created', array( 'fm_feed' => $profile['id'] ) ) );
+		exit;
+	}
+
+	/**
+	 * Handle saving profile-specific rules, title optimizer, auto custom labels, and channel targets.
+	 */
+	public static function handle_save_profile() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+		}
+		check_admin_referer( 'feedmint_save_profile_action', 'feedmint_nonce' );
+
+		$feed_id = isset( $_POST['feed_id'] ) ? sanitize_key( wp_unslash( $_POST['feed_id'] ) ) : 'default';
+		$input   = array(
+			'name'                     => isset( $_POST['profile_name'] ) ? sanitize_text_field( wp_unslash( $_POST['profile_name'] ) ) : '',
+			'format'                   => isset( $_POST['profile_format'] ) ? sanitize_key( wp_unslash( $_POST['profile_format'] ) ) : 'google_rss',
+			'enabled'                  => isset( $_POST['profile_enabled'] ) ? 'yes' : 'no',
+			'target_language'          => isset( $_POST['target_language'] ) ? sanitize_text_field( wp_unslash( $_POST['target_language'] ) ) : '',
+			'target_currency'          => isset( $_POST['target_currency'] ) ? sanitize_text_field( wp_unslash( $_POST['target_currency'] ) ) : '',
+			'include_grouped_children' => isset( $_POST['include_grouped_children'] ) ? 'yes' : 'no',
+			'shipping_rule'            => isset( $_POST['shipping_rule'] ) ? sanitize_text_field( wp_unslash( $_POST['shipping_rule'] ) ) : '',
+			'rules'                    => array(
+				'exclude_categories'    => isset( $_POST['exclude_categories'] ) ? sanitize_text_field( wp_unslash( $_POST['exclude_categories'] ) ) : '',
+				'exclude_tags'          => isset( $_POST['exclude_tags'] ) ? sanitize_text_field( wp_unslash( $_POST['exclude_tags'] ) ) : '',
+				'min_price'             => isset( $_POST['min_price'] ) ? sanitize_text_field( wp_unslash( $_POST['min_price'] ) ) : '',
+				'max_price'             => isset( $_POST['max_price'] ) ? sanitize_text_field( wp_unslash( $_POST['max_price'] ) ) : '',
+				'exclude_out_of_stock'  => isset( $_POST['rule_exclude_oos'] ) ? 'yes' : 'no',
+				'exclude_missing_image' => isset( $_POST['rule_exclude_missing_image'] ) ? 'yes' : 'no',
+			),
+			'title_optimizer'          => array(
+				'template'     => isset( $_POST['title_template'] ) ? sanitize_text_field( wp_unslash( $_POST['title_template'] ) ) : '{title}',
+				'dedupe_brand' => isset( $_POST['dedupe_brand'] ) ? 'yes' : 'no',
+				'strip_promo'  => isset( $_POST['strip_promo'] ) ? 'yes' : 'no',
+				'fix_all_caps' => isset( $_POST['fix_all_caps'] ) ? 'yes' : 'no',
+			),
+			'auto_labels'              => array(
+				'price_tier_slot'     => isset( $_POST['price_tier_slot'] ) ? sanitize_text_field( wp_unslash( $_POST['price_tier_slot'] ) ) : '',
+				'high_ticket_min'     => isset( $_POST['high_ticket_min'] ) ? sanitize_text_field( wp_unslash( $_POST['high_ticket_min'] ) ) : '100',
+				'mid_tier_min'        => isset( $_POST['mid_tier_min'] ) ? sanitize_text_field( wp_unslash( $_POST['mid_tier_min'] ) ) : '35',
+				'on_sale_slot'        => isset( $_POST['on_sale_slot'] ) ? sanitize_text_field( wp_unslash( $_POST['on_sale_slot'] ) ) : '',
+				'low_stock_slot'      => isset( $_POST['low_stock_slot'] ) ? sanitize_text_field( wp_unslash( $_POST['low_stock_slot'] ) ) : '',
+				'low_stock_threshold' => isset( $_POST['low_stock_threshold'] ) ? sanitize_text_field( wp_unslash( $_POST['low_stock_threshold'] ) ) : '5',
+			),
+		);
+
+		$updated = Feeds::update( $feed_id, $input );
+		Settings::add_log( 'info', 'Updated feed profile rules: ' . $updated['name'] );
+
+		wp_safe_redirect( self::tab_url( 'setup', 'profile_saved', array( 'fm_feed' => $updated['id'] ) ) );
+		exit;
+	}
+
+	/**
+	 * Handle cloning an existing feed profile.
+	 */
+	public static function handle_clone_feed() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+		}
+		check_admin_referer( 'feedmint_clone_feed_action', 'feedmint_nonce' );
+
+		$source_id = isset( $_POST['feed_id'] ) ? sanitize_key( wp_unslash( $_POST['feed_id'] ) ) : 'default';
+		$cloned    = Feeds::clone_profile( $source_id );
+		wp_safe_redirect( self::tab_url( 'setup', 'feed_cloned', array( 'fm_feed' => $cloned['id'] ) ) );
+		exit;
+	}
+
+	/**
+	 * Handle deleting a non-default feed profile.
+	 */
+	public static function handle_delete_feed() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+		}
+		check_admin_referer( 'feedmint_delete_feed_action', 'feedmint_nonce' );
+
+		$feed_id = isset( $_POST['feed_id'] ) ? sanitize_key( wp_unslash( $_POST['feed_id'] ) ) : '';
+		Feeds::delete( $feed_id );
+		wp_safe_redirect( self::tab_url( 'setup', 'feed_deleted', array( 'fm_feed' => 'default' ) ) );
+		exit;
+	}
+
+	/**
+	 * Handle saving optional store-scoped cloud token and verification override token in Tab 4.
 	 */
 	public static function handle_save_cloud_token() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
@@ -172,14 +297,18 @@ class Admin {
 	/**
 	 * Build URL for a specific plugin tab and optional message flag.
 	 *
-	 * @param string $tab Tab key.
-	 * @param string $msg Optional notice key rendered strictly inside FeedMint page.
+	 * @param string $tab   Tab key.
+	 * @param string $msg   Optional notice key rendered strictly inside FeedMint page.
+	 * @param array  $extra Optional extra query args.
 	 * @return string
 	 */
-	private static function tab_url( $tab, $msg = '' ) {
-		$args = array(
-			'page' => self::MENU_SLUG,
-			'tab'  => $tab,
+	private static function tab_url( $tab, $msg = '', $extra = array() ) {
+		$args = array_merge(
+			array(
+				'page' => self::MENU_SLUG,
+				'tab'  => $tab,
+			),
+			$extra
 		);
 		if ( '' !== $msg ) {
 			$args['fm_msg'] = $msg;
@@ -229,6 +358,75 @@ class Admin {
 	}
 
 	/**
+	 * Render Store Trust / GMC Misrepresentation check card from cloud report.
+	 *
+	 * @param array $trust storeTrust payload.
+	 */
+	private static function render_store_trust_card( $trust ) {
+		if ( ! is_array( $trust ) || empty( $trust['checks'] ) || ! is_array( $trust['checks'] ) ) {
+			return;
+		}
+		$grade       = isset( $trust['grade'] ) ? sanitize_key( (string) $trust['grade'] ) : 'unverifiable';
+		$grade_label = array(
+			'strong'          => __( 'Strong', 'feedmint-for-woocommerce' ),
+			'needs-attention' => __( 'Needs Attention', 'feedmint-for-woocommerce' ),
+			'high-risk'       => __( 'High Risk', 'feedmint-for-woocommerce' ),
+			'unverifiable'    => __( 'Unverifiable', 'feedmint-for-woocommerce' ),
+		);
+		$badge_text = isset( $grade_label[ $grade ] ) ? $grade_label[ $grade ] : $grade_label['unverifiable'];
+		$score      = isset( $trust['score'] ) ? (int) $trust['score'] : 0;
+		$passed     = isset( $trust['passed'] ) ? (int) $trust['passed'] : 0;
+		$total      = isset( $trust['total'] ) ? (int) $trust['total'] : count( $trust['checks'] );
+		?>
+		<div class="feedmint-card feedmint-trust-card" id="feedmint-store-trust">
+			<div class="feedmint-trust-head">
+				<div>
+					<h3><?php esc_html_e( 'Store Trust & GMC Misrepresentation Policy Check', 'feedmint-for-woocommerce' ); ?></h3>
+					<p class="description">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: passed count, 2: total checks, 3: origin URL */
+								__( 'Passed %1$d of %2$d policy checks for %3$s.', 'feedmint-for-woocommerce' ),
+								$passed,
+								$total,
+								isset( $trust['origin'] ) ? (string) $trust['origin'] : ''
+							)
+						);
+						?>
+					</p>
+				</div>
+				<div class="feedmint-trust-score-box">
+					<span class="feedmint-trust-score"><?php echo esc_html( (string) $score ); ?>/100</span>
+					<span class="feedmint-badge feedmint-trust-grade-<?php echo esc_attr( $grade ); ?>"><?php echo esc_html( $badge_text ); ?></span>
+				</div>
+			</div>
+			<div class="feedmint-trust-grid">
+				<?php foreach ( $trust['checks'] as $chk ) : ?>
+					<?php
+					$status   = isset( $chk['status'] ) ? sanitize_key( (string) $chk['status'] ) : 'unverifiable';
+					$safe_url = isset( $chk['url'] ) ? self::safe_http_url( (string) $chk['url'] ) : '';
+					?>
+					<div class="feedmint-trust-item feedmint-trust-status-<?php echo esc_attr( $status ); ?>">
+						<div class="feedmint-trust-item-head">
+							<strong><?php echo esc_html( isset( $chk['label'] ) ? (string) $chk['label'] : '' ); ?></strong>
+							<span class="feedmint-badge feedmint-trust-badge-<?php echo esc_attr( $status ); ?>"><?php echo esc_html( strtoupper( $status ) ); ?></span>
+						</div>
+						<p class="feedmint-trust-msg"><?php echo esc_html( isset( $chk['message'] ) ? (string) $chk['message'] : '' ); ?></p>
+						<?php if ( ! empty( $chk['hint'] ) ) : ?>
+							<small class="feedmint-hint"><?php echo esc_html( (string) $chk['hint'] ); ?></small>
+						<?php endif; ?>
+						<?php if ( '' !== $safe_url ) : ?>
+							<div class="feedmint-trust-url"><a href="<?php echo esc_url( $safe_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $safe_url ); ?></a></div>
+						<?php endif; ?>
+					</div>
+				<?php endforeach; ?>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
 	 * Render main WooCommerce -> FeedMint page.
 	 */
 	public static function render_page() {
@@ -245,18 +443,24 @@ class Admin {
 		$fm_msg = isset( $_GET['fm_msg'] ) ? sanitize_key( wp_unslash( $_GET['fm_msg'] ) ) : '';
 
 		$messages = array(
-			'saved'          => __( 'Feed settings saved and schedule synced.', 'feedmint-for-woocommerce' ),
-			'rebuilt'        => __( 'Google Shopping XML rebuilt atomically and local pre-flight audit updated.', 'feedmint-for-woocommerce' ),
-			'rebuild_queued' => __( 'Background Action Scheduler rebuild queued (over 100 published products). Your previous live XML remains online until the atomic swap completes.', 'feedmint-for-woocommerce' ),
-			'regenerated'    => __( 'Feed URL regenerated and XML rebuilt.', 'feedmint-for-woocommerce' ),
-			'cloud_saved'    => __( 'Cloud token settings saved.', 'feedmint-for-woocommerce' ),
+			'saved'              => __( 'Feed settings saved and schedule synced.', 'feedmint-for-woocommerce' ),
+			'rebuilt'            => __( 'Feed rebuilt atomically and verification updated.', 'feedmint-for-woocommerce' ),
+			'rebuild_queued'     => __( 'Background Action Scheduler rebuild queued (over 100 published products). Your previous live feed remains online until the atomic swap completes.', 'feedmint-for-woocommerce' ),
+			'regenerated'        => __( 'Feed URL regenerated and rebuilt.', 'feedmint-for-woocommerce' ),
+			'feed_created'       => __( 'New feed profile created. Configure rules below and click Rebuild Feed Now.', 'feedmint-for-woocommerce' ),
+			'feed_cloned'        => __( 'Feed profile cloned with a unique URL.', 'feedmint-for-woocommerce' ),
+			'feed_deleted'       => __( 'Feed profile deleted and its file removed.', 'feedmint-for-woocommerce' ),
+			'profile_saved'      => __( 'Feed profile rules and title optimizer saved.', 'feedmint-for-woocommerce' ),
+			'bulk_saved'         => __( 'Bulk Fixer product changes saved.', 'feedmint-for-woocommerce' ),
+			'bulk_saved_rebuilt' => __( 'Bulk Fixer changes saved and default Google Shopping XML rebuilt atomically.', 'feedmint-for-woocommerce' ),
+			'cloud_saved'        => __( 'Cloud token settings saved.', 'feedmint-for-woocommerce' ),
 		);
 
 		echo '<div class="wrap feedmint-wrap">';
 		echo '<div class="feedmint-hero-bar">';
 		echo '<div>';
 		echo '<h1>' . esc_html__( 'FeedMint for WooCommerce', 'feedmint-for-woocommerce' ) . ' <span class="feedmint-version-pill">v' . esc_html( FEEDMINT_VERSION ) . '</span></h1>';
-		echo '<p class="feedmint-subtitle">' . esc_html__( 'Zero-bloat Google Shopping RSS 2.0 XML feed, GS1 GTIN validator, and static GMC pre-flight audit. 100% free locally — zero Google Ads OAuth required.', 'feedmint-for-woocommerce' ) . '</p>';
+		echo '<p class="feedmint-subtitle">' . esc_html__( 'Multi-channel WooCommerce product feeds with full 5,595 Google taxonomy, Bulk Fixer, atomic HPOS builds, and opt-in live price & store trust auditing.', 'feedmint-for-woocommerce' ) . '</p>';
 		echo '</div>';
 		echo '</div>';
 
@@ -265,10 +469,11 @@ class Admin {
 		}
 
 		$tab_labels = array(
-			'setup'     => __( '1. Feed Setup & Mapping', 'feedmint-for-woocommerce' ),
-			'preflight' => __( '2. Pre-Flight Check (Local)', 'feedmint-for-woocommerce' ),
-			'cloud'     => __( '3. Live URL Check (Cloud)', 'feedmint-for-woocommerce' ),
-			'status'    => __( '4. Status, Logs & Support', 'feedmint-for-woocommerce' ),
+			'setup'     => __( '1. Feeds & Setup', 'feedmint-for-woocommerce' ),
+			'bulk'      => __( '2. Bulk Fixer', 'feedmint-for-woocommerce' ),
+			'preflight' => __( '3. Pre-Flight Check (Local)', 'feedmint-for-woocommerce' ),
+			'cloud'     => __( '4. Live URL & Trust Audit (Cloud)', 'feedmint-for-woocommerce' ),
+			'status'    => __( '5. Status, Logs & Support', 'feedmint-for-woocommerce' ),
 		);
 
 		echo '<nav class="nav-tab-wrapper feedmint-tabs">';
@@ -281,6 +486,8 @@ class Admin {
 		echo '<div class="feedmint-tab-body">';
 		if ( 'setup' === $tab ) {
 			self::render_setup_tab();
+		} elseif ( 'bulk' === $tab ) {
+			Bulk_Fixer::render_tab();
 		} elseif ( 'preflight' === $tab ) {
 			self::render_preflight_tab();
 		} elseif ( 'cloud' === $tab ) {
@@ -293,42 +500,110 @@ class Admin {
 	}
 
 	/**
-	 * Render Tab 1: Feed Setup & Mapping.
+	 * Render Tab 1: 3-step onboarding + Multi-Feed Profiles + Rules/Title Optimizer + Defaults + Opt-in Fixer.
 	 */
 	private static function render_setup_tab() {
 		$settings    = Settings::get();
-		$feed_url    = Settings::get_feed_url();
-		$feed_path   = Settings::get_feed_file_path();
+		$feeds       = Feeds::get_all();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$active_id   = isset( $_GET['fm_feed'] ) ? sanitize_key( wp_unslash( $_GET['fm_feed'] ) ) : 'default';
+		if ( ! isset( $feeds[ $active_id ] ) ) {
+			$active_id = 'default';
+		}
+		$profile     = $feeds[ $active_id ];
+		$feed_url    = Feeds::get_file_url( $profile );
+		$feed_path   = Feeds::get_file_path( $profile );
 		$file_exists = file_exists( $feed_path );
 		$tax_display = get_option( 'woocommerce_tax_display_shop', 'excl' );
-		$currency    = get_woocommerce_currency();
-		$taxonomy    = Settings::get_bundled_taxonomy();
-		$terms       = get_terms(
+		$env         = I18n_Currency::detect_environment();
+		$last_audit  = Local_Auditor::get_last_report();
+		$step1_done  = ( '' !== trim( (string) $settings['default_brand'] ) || '' !== trim( (string) $settings['default_google_category'] ) );
+		$step2_done  = file_exists( Feeds::get_file_path( 'default' ) );
+		$step3_done  = is_array( $last_audit ) && (int) $last_audit['checked'] > 0;
+
+		$terms = get_terms(
 			array(
 				'taxonomy'   => 'product_cat',
 				'hide_empty' => false,
 				'number'     => 500,
 			)
 		);
-		$cat_map     = is_array( $settings['category_map'] ) ? $settings['category_map'] : array();
+		$cat_map = is_array( $settings['category_map'] ) ? $settings['category_map'] : array();
+		$fmt_info = Feeds::format_meta( $profile['format'] );
+		$slots    = array(
+			''  => __( 'Disabled', 'feedmint-for-woocommerce' ),
+			'0' => 'custom_label_0',
+			'1' => 'custom_label_1',
+			'2' => 'custom_label_2',
+			'3' => 'custom_label_3',
+			'4' => 'custom_label_4',
+		);
+		$rules = $profile['rules'];
+		$topt  = $profile['title_optimizer'];
+		$albl  = $profile['auto_labels'];
 		?>
+		<div class="feedmint-onboarding-strip" aria-label="<?php esc_attr_e( 'Setup steps', 'feedmint-for-woocommerce' ); ?>">
+			<div class="feedmint-step <?php echo $step1_done ? 'is-done' : ''; ?>">
+				<span class="feedmint-step-num">1</span>
+				<div><strong><?php esc_html_e( 'Map Brand & Taxonomy', 'feedmint-for-woocommerce' ); ?></strong><small><?php echo $step1_done ? esc_html__( 'Configured', 'feedmint-for-woocommerce' ) : esc_html__( 'Set defaults below', 'feedmint-for-woocommerce' ); ?></small></div>
+			</div>
+			<div class="feedmint-step <?php echo $step2_done ? 'is-done' : ''; ?>">
+				<span class="feedmint-step-num">2</span>
+				<div><strong><?php esc_html_e( 'Build Live Feed URL', 'feedmint-for-woocommerce' ); ?></strong><small><?php echo $step2_done ? esc_html__( 'Feed ready', 'feedmint-for-woocommerce' ) : esc_html__( 'Click Rebuild Feed Now', 'feedmint-for-woocommerce' ); ?></small></div>
+			</div>
+			<div class="feedmint-step <?php echo $step3_done ? 'is-done' : ''; ?>">
+				<span class="feedmint-step-num">3</span>
+				<div><strong><?php esc_html_e( 'Fix Issues & Check Live', 'feedmint-for-woocommerce' ); ?></strong><small><a href="<?php echo esc_url( self::tab_url( 'bulk' ) ); ?>"><?php esc_html_e( 'Open Bulk Fixer', 'feedmint-for-woocommerce' ); ?></a></small></div>
+			</div>
+		</div>
+
 		<div class="feedmint-card feedmint-card-accent">
-			<h2><?php esc_html_e( 'Google Shopping XML Feed URL', 'feedmint-for-woocommerce' ); ?></h2>
-			<p>
+			<div class="feedmint-feed-header">
+				<div>
+					<h2><?php esc_html_e( 'Multi-Feed Profiles & Channels', 'feedmint-for-woocommerce' ); ?></h2>
+					<div class="feedmint-profile-tabs">
+						<?php foreach ( $feeds as $fid => $fobj ) : ?>
+							<?php
+							$p_active = ( $fid === $active_id ) ? 'feedmint-profile-pill is-active' : 'feedmint-profile-pill';
+							$p_fmt    = 'meta_xml' === $fobj['format'] ? 'META' : ( 'merchant_tsv' === $fobj['format'] ? 'TSV' : 'RSS' );
+							?>
+							<a class="<?php echo esc_attr( $p_active ); ?>" href="<?php echo esc_url( self::tab_url( 'setup', '', array( 'fm_feed' => $fid ) ) ); ?>">
+								<span><?php echo esc_html( $fobj['name'] ); ?></span>
+								<small><?php echo esc_html( $p_fmt ); ?></small>
+							</a>
+						<?php endforeach; ?>
+					</div>
+				</div>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-new-feed-form">
+					<input type="hidden" name="action" value="feedmint_create_feed" />
+					<?php wp_nonce_field( 'feedmint_create_feed_action', 'feedmint_nonce' ); ?>
+					<input type="text" name="feed_name" placeholder="<?php esc_attr_e( 'New feed name...', 'feedmint-for-woocommerce' ); ?>" required />
+					<select name="feed_format">
+						<option value="google_rss"><?php esc_html_e( 'Google RSS XML', 'feedmint-for-woocommerce' ); ?></option>
+						<option value="meta_xml"><?php esc_html_e( 'Meta Catalog XML', 'feedmint-for-woocommerce' ); ?></option>
+						<option value="merchant_tsv"><?php esc_html_e( 'Merchant TSV', 'feedmint-for-woocommerce' ); ?></option>
+					</select>
+					<button type="submit" class="button"><?php esc_html_e( '+ Add Feed', 'feedmint-for-woocommerce' ); ?></button>
+				</form>
+			</div>
+
+			<div class="feedmint-url-box">
+				<span class="feedmint-format-badge"><?php echo esc_html( $fmt_info['label'] ); ?></span>
 				<code class="feedmint-url" id="feedmint-feed-url"><?php echo esc_html( $feed_url ); ?></code>
 				<button type="button" class="button" data-copy-target="feedmint-feed-url"><?php esc_html_e( 'Copy URL', 'feedmint-for-woocommerce' ); ?></button>
 				<?php if ( $file_exists ) : ?>
-					<a class="button" href="<?php echo esc_url( $feed_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open XML', 'feedmint-for-woocommerce' ); ?></a>
+					<a class="button" href="<?php echo esc_url( $feed_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open Feed', 'feedmint-for-woocommerce' ); ?></a>
 				<?php endif; ?>
-			</p>
+			</div>
 			<p class="description">
 				<?php
 				echo esc_html(
 					sprintf(
-						/* translators: 1: tax display mode, 2: ISO currency code */
-						__( 'Prices follow WooCommerce shop tax display (%1$s) and base currency (%2$s). Feeds build in 100-product ID-cursor chunks via Action Scheduler and swap atomically so failures never blank out the live XML.', 'feedmint-for-woocommerce' ),
+						/* translators: 1: tax display mode, 2: ISO currency code, 3: taxonomy count */
+						__( 'Base shop tax display: %1$s | Base currency: %2$s | Bundled Google Taxonomy: %3$d entries. Builds run in 100-product ID-cursor chunks and swap atomically.', 'feedmint-for-woocommerce' ),
 						$tax_display,
-						$currency
+						$env['base_currency'],
+						Taxonomy::count()
 					)
 				);
 				?>
@@ -336,28 +611,148 @@ class Admin {
 			<div class="feedmint-action-row">
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-inline-form">
 					<input type="hidden" name="action" value="feedmint_rebuild_feed" />
+					<input type="hidden" name="feed_id" value="<?php echo esc_attr( $profile['id'] ); ?>" />
 					<?php wp_nonce_field( 'feedmint_rebuild_feed_action', 'feedmint_nonce' ); ?>
 					<button type="submit" class="button button-primary feedmint-btn-primary"><?php esc_html_e( 'Rebuild Feed Now', 'feedmint-for-woocommerce' ); ?></button>
 				</form>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-inline-form">
 					<input type="hidden" name="action" value="feedmint_regenerate_url" />
+					<input type="hidden" name="feed_id" value="<?php echo esc_attr( $profile['id'] ); ?>" />
 					<?php wp_nonce_field( 'feedmint_regenerate_url_action', 'feedmint_nonce' ); ?>
-					<button type="submit" class="button"><?php esc_html_e( 'Regenerate Unguessable URL', 'feedmint-for-woocommerce' ); ?></button>
+					<button type="submit" class="button"><?php esc_html_e( 'Regenerate URL', 'feedmint-for-woocommerce' ); ?></button>
 				</form>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-inline-form">
+					<input type="hidden" name="action" value="feedmint_clone_feed" />
+					<input type="hidden" name="feed_id" value="<?php echo esc_attr( $profile['id'] ); ?>" />
+					<?php wp_nonce_field( 'feedmint_clone_feed_action', 'feedmint_nonce' ); ?>
+					<button type="submit" class="button"><?php esc_html_e( 'Clone Feed', 'feedmint-for-woocommerce' ); ?></button>
+				</form>
+				<?php if ( 'default' !== $profile['id'] ) : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-inline-form">
+						<input type="hidden" name="action" value="feedmint_delete_feed" />
+						<input type="hidden" name="feed_id" value="<?php echo esc_attr( $profile['id'] ); ?>" />
+						<?php wp_nonce_field( 'feedmint_delete_feed_action', 'feedmint_nonce' ); ?>
+						<button type="submit" class="button"><?php esc_html_e( 'Delete Feed', 'feedmint-for-woocommerce' ); ?></button>
+					</form>
+				<?php endif; ?>
 			</div>
 		</div>
 
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-card" id="feedmint-profile-form">
+			<input type="hidden" name="action" value="feedmint_save_profile" />
+			<input type="hidden" name="feed_id" id="fm-profile-feed-id" value="<?php echo esc_attr( $profile['id'] ); ?>" />
+			<?php wp_nonce_field( 'feedmint_save_profile_action', 'feedmint_nonce' ); ?>
+			<h2><?php esc_html_e( 'Active Profile: Rules, Title Optimizer & Channels', 'feedmint-for-woocommerce' ); ?></h2>
+			<div class="feedmint-grid-2">
+				<div>
+					<label class="feedmint-field-label" for="fm_profile_name"><?php esc_html_e( 'Profile Name', 'feedmint-for-woocommerce' ); ?></label>
+					<input id="fm_profile_name" type="text" class="regular-text" name="profile_name" value="<?php echo esc_attr( $profile['name'] ); ?>" />
+				</div>
+				<div>
+					<label class="feedmint-field-label" for="fm_profile_format"><?php esc_html_e( 'Output Format', 'feedmint-for-woocommerce' ); ?></label>
+					<select id="fm_profile_format" name="profile_format" <?php disabled( 'default', $profile['id'] ); ?>>
+						<option value="google_rss" <?php selected( $profile['format'], 'google_rss' ); ?>><?php esc_html_e( 'Google Shopping RSS 2.0 XML', 'feedmint-for-woocommerce' ); ?></option>
+						<option value="meta_xml" <?php selected( $profile['format'], 'meta_xml' ); ?>><?php esc_html_e( 'Meta / Facebook / Instagram XML', 'feedmint-for-woocommerce' ); ?></option>
+						<option value="merchant_tsv" <?php selected( $profile['format'], 'merchant_tsv' ); ?>><?php esc_html_e( 'Google / Merchant TSV', 'feedmint-for-woocommerce' ); ?></option>
+					</select>
+				</div>
+				<div>
+					<label class="feedmint-field-label" for="fm_target_lang"><?php esc_html_e( 'Target Language (i18n Isolated)', 'feedmint-for-woocommerce' ); ?></label>
+					<input id="fm_target_lang" type="text" class="small-text" name="target_language" value="<?php echo esc_attr( $profile['target_language'] ); ?>" placeholder="<?php echo esc_attr( $env['base_language'] ); ?>" />
+				</div>
+				<div>
+					<label class="feedmint-field-label" for="fm_target_curr"><?php esc_html_e( 'Target Currency (ISO-4217)', 'feedmint-for-woocommerce' ); ?></label>
+					<input id="fm_target_curr" type="text" class="small-text" name="target_currency" value="<?php echo esc_attr( $profile['target_currency'] ); ?>" placeholder="<?php echo esc_attr( $env['base_currency'] ); ?>" />
+				</div>
+				<div>
+					<label class="feedmint-field-label" for="fm_shipping_rule"><?php esc_html_e( 'Optional Flat Shipping Rule (CC:Service:Price)', 'feedmint-for-woocommerce' ); ?></label>
+					<input id="fm_shipping_rule" type="text" class="regular-text" name="shipping_rule" value="<?php echo esc_attr( $profile['shipping_rule'] ); ?>" placeholder="US:Standard:4.99" />
+				</div>
+				<div>
+					<label class="feedmint-check-line"><input type="checkbox" name="profile_enabled" value="yes" <?php checked( 'yes', $profile['enabled'] ); ?> /> <?php esc_html_e( 'Include in scheduled Action Scheduler runs', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedmint-check-line"><input type="checkbox" name="include_grouped_children" value="yes" <?php checked( 'yes', $profile['include_grouped_children'] ); ?> /> <?php esc_html_e( 'Expand grouped product children (deduplicated)', 'feedmint-for-woocommerce' ); ?></label>
+				</div>
+			</div>
+
+			<h3><?php esc_html_e( 'IF/THEN Exclusion Rules', 'feedmint-for-woocommerce' ); ?></h3>
+			<div class="feedmint-grid-2">
+				<div>
+					<label class="feedmint-field-label" for="fm_excl_cats"><?php esc_html_e( 'Exclude Category IDs (comma-separated)', 'feedmint-for-woocommerce' ); ?></label>
+					<input id="fm_excl_cats" type="text" class="regular-text" name="exclude_categories" value="<?php echo esc_attr( implode( ',', $rules['exclude_categories'] ) ); ?>" />
+				</div>
+				<div>
+					<label class="feedmint-field-label" for="fm_excl_tags"><?php esc_html_e( 'Exclude Tag Slugs (comma-separated)', 'feedmint-for-woocommerce' ); ?></label>
+					<input id="fm_excl_tags" type="text" class="regular-text" name="exclude_tags" value="<?php echo esc_attr( implode( ',', $rules['exclude_tags'] ) ); ?>" />
+				</div>
+				<div>
+					<label class="feedmint-field-label" for="fm_min_price"><?php esc_html_e( 'Min Price', 'feedmint-for-woocommerce' ); ?></label>
+					<input id="fm_min_price" type="number" step="0.01" min="0" class="small-text" name="min_price" value="<?php echo esc_attr( $rules['min_price'] ); ?>" />
+					<label class="feedmint-inline-label" for="fm_max_price"><?php esc_html_e( 'Max Price', 'feedmint-for-woocommerce' ); ?></label>
+					<input id="fm_max_price" type="number" step="0.01" min="0" class="small-text" name="max_price" value="<?php echo esc_attr( $rules['max_price'] ); ?>" />
+				</div>
+				<div>
+					<label class="feedmint-check-line"><input type="checkbox" name="rule_exclude_oos" value="yes" <?php checked( 'yes', $rules['exclude_out_of_stock'] ); ?> /> <?php esc_html_e( 'Exclude out-of-stock items', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedmint-check-line"><input type="checkbox" name="rule_exclude_missing_image" value="yes" <?php checked( 'yes', $rules['exclude_missing_image'] ); ?> /> <?php esc_html_e( 'Exclude items missing image', 'feedmint-for-woocommerce' ); ?></label>
+				</div>
+			</div>
+
+			<h3><?php esc_html_e( 'Title Optimizer & Auto Custom Labels', 'feedmint-for-woocommerce' ); ?></h3>
+			<div class="feedmint-grid-2">
+				<div>
+					<label class="feedmint-field-label" for="fm_title_template"><?php esc_html_e( 'Title Template', 'feedmint-for-woocommerce' ); ?></label>
+					<input id="fm_title_template" type="text" class="large-text" name="title_template" value="<?php echo esc_attr( $topt['template'] ); ?>" placeholder="{brand} {title} {color} {size}" />
+					<p class="description"><?php esc_html_e( 'Tokens: {title}, {brand}, {color}, {size}, {sku}', 'feedmint-for-woocommerce' ); ?></p>
+				</div>
+				<div>
+					<label class="feedmint-check-line"><input type="checkbox" name="dedupe_brand" value="yes" <?php checked( 'yes', $topt['dedupe_brand'] ); ?> /> <?php esc_html_e( 'Smart brand de-duplication', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedmint-check-line"><input type="checkbox" name="strip_promo" value="yes" <?php checked( 'yes', $topt['strip_promo'] ); ?> /> <?php esc_html_e( 'Strip GMC promo phrases (free shipping, 50% off, clearance...)', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedmint-check-line"><input type="checkbox" name="fix_all_caps" value="yes" <?php checked( 'yes', $topt['fix_all_caps'] ); ?> /> <?php esc_html_e( 'Convert ALL CAPS titles to Title Case', 'feedmint-for-woocommerce' ); ?></label>
+				</div>
+				<div>
+					<label class="feedmint-field-label"><?php esc_html_e( 'Price Tier Auto Label', 'feedmint-for-woocommerce' ); ?></label>
+					<select name="price_tier_slot">
+						<?php foreach ( $slots as $sv => $sl ) : ?>
+							<option value="<?php echo esc_attr( $sv ); ?>" <?php selected( $albl['price_tier_slot'], $sv ); ?>><?php echo esc_html( $sl ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<input type="number" step="0.01" class="small-text" name="high_ticket_min" value="<?php echo esc_attr( (string) $albl['high_ticket_min'] ); ?>" title="<?php esc_attr_e( 'High-ticket min', 'feedmint-for-woocommerce' ); ?>" />
+					<input type="number" step="0.01" class="small-text" name="mid_tier_min" value="<?php echo esc_attr( (string) $albl['mid_tier_min'] ); ?>" title="<?php esc_attr_e( 'Mid-tier min', 'feedmint-for-woocommerce' ); ?>" />
+				</div>
+				<div>
+					<label class="feedmint-field-label"><?php esc_html_e( 'On-Sale & Low-Stock Auto Labels', 'feedmint-for-woocommerce' ); ?></label>
+					<select name="on_sale_slot">
+						<?php foreach ( $slots as $sv => $sl ) : ?>
+							<option value="<?php echo esc_attr( $sv ); ?>" <?php selected( $albl['on_sale_slot'], $sv ); ?>><?php echo esc_html( $sl ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<select name="low_stock_slot">
+						<?php foreach ( $slots as $sv => $sl ) : ?>
+							<option value="<?php echo esc_attr( $sv ); ?>" <?php selected( $albl['low_stock_slot'], $sv ); ?>><?php echo esc_html( $sl ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<input type="number" min="0" class="small-text" name="low_stock_threshold" value="<?php echo esc_attr( (string) $albl['low_stock_threshold'] ); ?>" title="<?php esc_attr_e( 'Low-stock threshold', 'feedmint-for-woocommerce' ); ?>" />
+				</div>
+			</div>
+
+			<div class="feedmint-action-row">
+				<button type="submit" class="button button-primary feedmint-btn-primary"><?php esc_html_e( 'Save Profile Rules', 'feedmint-for-woocommerce' ); ?></button>
+				<button type="button" class="button" id="feedmint-preview-rules-btn"><?php esc_html_e( 'Preview 3 Products', 'feedmint-for-woocommerce' ); ?></button>
+			</div>
+			<div id="feedmint-rules-preview-box" class="feedmint-preview-box" hidden></div>
+		</form>
+
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-card">
 			<input type="hidden" name="action" value="feedmint_save_settings" />
+			<input type="hidden" name="active_feed" value="<?php echo esc_attr( $profile['id'] ); ?>" />
 			<?php wp_nonce_field( 'feedmint_save_settings_action', 'feedmint_nonce' ); ?>
-			<h2><?php esc_html_e( 'Defaults & Attribute Mapping', 'feedmint-for-woocommerce' ); ?></h2>
+			<h2><?php esc_html_e( 'Global Defaults, Category Mapping & Opt-In Storefront Tools', 'feedmint-for-woocommerce' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Enable Feed', 'feedmint-for-woocommerce' ); ?></th>
+					<th scope="row"><?php esc_html_e( 'Enable Primary Feed', 'feedmint-for-woocommerce' ); ?></th>
 					<td>
 						<label>
 							<input type="checkbox" name="feed_enabled" value="yes" <?php checked( 'yes', $settings['feed_enabled'] ); ?> />
-							<?php esc_html_e( 'Allow scheduled Action Scheduler XML builds', 'feedmint-for-woocommerce' ); ?>
+							<?php esc_html_e( 'Allow scheduled Action Scheduler builds', 'feedmint-for-woocommerce' ); ?>
 						</label>
 					</td>
 				</tr>
@@ -374,10 +769,7 @@ class Admin {
 				</tr>
 				<tr>
 					<th scope="row"><label for="fm_default_brand"><?php esc_html_e( 'Default Brand', 'feedmint-for-woocommerce' ); ?></label></th>
-					<td>
-						<input id="fm_default_brand" type="text" class="regular-text" name="default_brand" value="<?php echo esc_attr( $settings['default_brand'] ); ?>" />
-						<p class="description"><?php esc_html_e( 'Priority: _feedmint_brand -> product_brand taxonomy -> Default Brand.', 'feedmint-for-woocommerce' ); ?></p>
-					</td>
+					<td><input id="fm_default_brand" type="text" class="regular-text" name="default_brand" value="<?php echo esc_attr( $settings['default_brand'] ); ?>" /></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="fm_default_condition"><?php esc_html_e( 'Default Condition', 'feedmint-for-woocommerce' ); ?></label></th>
@@ -392,25 +784,49 @@ class Admin {
 				<tr>
 					<th scope="row"><label for="fm_default_gcat"><?php esc_html_e( 'Default Google Product Category', 'feedmint-for-woocommerce' ); ?></label></th>
 					<td>
-						<input id="fm_default_gcat" type="text" class="large-text" list="feedmint_taxonomy_datalist" name="default_google_category" value="<?php echo esc_attr( $settings['default_google_category'] ); ?>" placeholder="<?php esc_attr_e( 'Start typing (offline bundled Google taxonomy)...', 'feedmint-for-woocommerce' ); ?>" />
+						<input id="fm_default_gcat" type="text" class="large-text feedmint-tax-input" data-feedmint-taxonomy-picker="1" autocomplete="off" name="default_google_category" value="<?php echo esc_attr( $settings['default_google_category'] ); ?>" placeholder="<?php esc_attr_e( 'Search 5,595 Google taxonomy entries by ID or keyword...', 'feedmint-for-woocommerce' ); ?>" />
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><?php esc_html_e( 'MPN Fallback', 'feedmint-for-woocommerce' ); ?></th>
+					<th scope="row"><?php esc_html_e( 'Default Apparel Fallbacks', 'feedmint-for-woocommerce' ); ?></th>
 					<td>
-						<label>
-							<input type="checkbox" name="mpn_fallback_sku" value="yes" <?php checked( 'yes', $settings['mpn_fallback_sku'] ); ?> />
-							<?php esc_html_e( 'Use product SKU as g:mpn when _feedmint_mpn is empty', 'feedmint-for-woocommerce' ); ?>
-						</label>
+						<select name="default_gender">
+							<option value=""><?php esc_html_e( 'Gender: None', 'feedmint-for-woocommerce' ); ?></option>
+							<option value="male" <?php selected( 'male', $settings['default_gender'] ); ?>><?php esc_html_e( 'Male', 'feedmint-for-woocommerce' ); ?></option>
+							<option value="female" <?php selected( 'female', $settings['default_gender'] ); ?>><?php esc_html_e( 'Female', 'feedmint-for-woocommerce' ); ?></option>
+							<option value="unisex" <?php selected( 'unisex', $settings['default_gender'] ); ?>><?php esc_html_e( 'Unisex', 'feedmint-for-woocommerce' ); ?></option>
+						</select>
+						<select name="default_age_group">
+							<option value=""><?php esc_html_e( 'Age Group: None', 'feedmint-for-woocommerce' ); ?></option>
+							<option value="newborn" <?php selected( 'newborn', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Newborn', 'feedmint-for-woocommerce' ); ?></option>
+							<option value="infant" <?php selected( 'infant', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Infant', 'feedmint-for-woocommerce' ); ?></option>
+							<option value="toddler" <?php selected( 'toddler', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Toddler', 'feedmint-for-woocommerce' ); ?></option>
+							<option value="kids" <?php selected( 'kids', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Kids', 'feedmint-for-woocommerce' ); ?></option>
+							<option value="adult" <?php selected( 'adult', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Adult', 'feedmint-for-woocommerce' ); ?></option>
+						</select>
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Out-of-Stock Products', 'feedmint-for-woocommerce' ); ?></th>
+					<th scope="row"><label for="fm_default_ship"><?php esc_html_e( 'Default Shipping Rule', 'feedmint-for-woocommerce' ); ?></label></th>
+					<td><input id="fm_default_ship" type="text" class="regular-text" name="default_shipping_rule" value="<?php echo esc_attr( $settings['default_shipping_rule'] ); ?>" placeholder="US:Standard:4.99" /></td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'MPN & Stock Fallbacks', 'feedmint-for-woocommerce' ); ?></th>
 					<td>
-						<label>
-							<input type="checkbox" name="exclude_out_of_stock" value="yes" <?php checked( 'yes', $settings['exclude_out_of_stock'] ); ?> />
-							<?php esc_html_e( 'Exclude out-of-stock items instead of exporting g:availability=out_of_stock', 'feedmint-for-woocommerce' ); ?>
-						</label>
+						<label class="feedmint-check-line"><input type="checkbox" name="mpn_fallback_sku" value="yes" <?php checked( 'yes', $settings['mpn_fallback_sku'] ); ?> /> <?php esc_html_e( 'Use product SKU as g:mpn when _feedmint_mpn is empty', 'feedmint-for-woocommerce' ); ?></label>
+						<label class="feedmint-check-line"><input type="checkbox" name="exclude_out_of_stock" value="yes" <?php checked( 'yes', $settings['exclude_out_of_stock'] ); ?> /> <?php esc_html_e( 'Exclude out-of-stock items globally (legacy default)', 'feedmint-for-woocommerce' ); ?></label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Opt-In Storefront Schema Fixer (OFF by default)', 'feedmint-for-woocommerce' ); ?></th>
+					<td>
+						<label class="feedmint-check-line"><input type="checkbox" name="fix_variation_jsonld" value="yes" <?php checked( 'yes', $settings['fix_variation_jsonld'] ); ?> /> <?php esc_html_e( 'Fix variable product ?attribute_* WooCommerce JSON-LD offer price, stock, SKU, and GTIN', 'feedmint-for-woocommerce' ); ?></label>
+						<label class="feedmint-check-line"><input type="checkbox" name="dedupe_product_schema" value="yes" <?php checked( 'yes', $settings['dedupe_product_schema'] ); ?> /> <?php esc_html_e( 'Suppress duplicate WooCommerce Product schema when Yoast SEO or Rank Math outputs Product schema', 'feedmint-for-woocommerce' ); ?></label>
+						<label class="feedmint-check-line"><input type="checkbox" name="auto_purge_cache" value="yes" <?php checked( 'yes', $settings['auto_purge_cache'] ); ?> /> <?php esc_html_e( 'Auto-purge detected page cache when products or variations update', 'feedmint-for-woocommerce' ); ?></label>
+						<p class="feedmint-action-row">
+							<button type="button" class="button" data-feedmint-purge-cache="1"><?php esc_html_e( 'Purge Store Cache Now', 'feedmint-for-woocommerce' ); ?></button>
+							<span class="feedmint-live-status" id="feedmint-cache-status"></span>
+						</p>
 					</td>
 				</tr>
 			</table>
@@ -421,7 +837,7 @@ class Admin {
 					<thead>
 						<tr>
 							<th><?php esc_html_e( 'WooCommerce Category', 'feedmint-for-woocommerce' ); ?></th>
-							<th><?php esc_html_e( 'Google Product Category', 'feedmint-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Google Product Category (AJAX Search)', 'feedmint-for-woocommerce' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -429,19 +845,13 @@ class Admin {
 							<tr>
 								<td><?php echo esc_html( $term->name ); ?></td>
 								<td>
-									<input type="text" class="large-text" list="feedmint_taxonomy_datalist" name="category_map[<?php echo esc_attr( (string) $term->term_id ); ?>]" value="<?php echo esc_attr( isset( $cat_map[ $term->term_id ] ) ? $cat_map[ $term->term_id ] : '' ); ?>" />
+									<input type="text" class="large-text feedmint-tax-input" data-feedmint-taxonomy-picker="1" autocomplete="off" name="category_map[<?php echo esc_attr( (string) $term->term_id ); ?>]" value="<?php echo esc_attr( isset( $cat_map[ $term->term_id ] ) ? $cat_map[ $term->term_id ] : '' ); ?>" placeholder="<?php esc_attr_e( 'Type keyword or ID...', 'feedmint-for-woocommerce' ); ?>" />
 								</td>
 							</tr>
 						<?php endforeach; ?>
 					</tbody>
 				</table>
 			<?php endif; ?>
-
-			<datalist id="feedmint_taxonomy_datalist">
-				<?php foreach ( $taxonomy as $entry ) : ?>
-					<option value="<?php echo esc_attr( $entry ); ?>"></option>
-				<?php endforeach; ?>
-			</datalist>
 
 			<p class="submit">
 				<button type="submit" class="button button-primary feedmint-btn-primary"><?php esc_html_e( 'Save Settings', 'feedmint-for-woocommerce' ); ?></button>
@@ -451,7 +861,7 @@ class Admin {
 	}
 
 	/**
-	 * Render Tab 2: Local Static Pre-Flight Auditor.
+	 * Render Tab 3: Local Static Pre-Flight Auditor.
 	 */
 	private static function render_preflight_tab() {
 		$report = Local_Auditor::get_last_report();
@@ -503,6 +913,7 @@ class Admin {
 				<button type="button" class="button button-primary feedmint-btn-primary" data-issue-filter="all"><?php esc_html_e( 'All', 'feedmint-for-woocommerce' ); ?></button>
 				<button type="button" class="button" data-issue-filter="critical"><?php esc_html_e( 'Critical', 'feedmint-for-woocommerce' ); ?></button>
 				<button type="button" class="button" data-issue-filter="warning"><?php esc_html_e( 'Warning', 'feedmint-for-woocommerce' ); ?></button>
+				<a href="<?php echo esc_url( self::tab_url( 'bulk', '', array( 'fm_filter' => 'flagged' ) ) ); ?>" class="button"><?php esc_html_e( 'Fix in Bulk Fixer', 'feedmint-for-woocommerce' ); ?></a>
 			</div>
 			<?php if ( empty( $report['issues'] ) ) : ?>
 				<p><?php esc_html_e( 'Zero local static issues detected across checked SKUs.', 'feedmint-for-woocommerce' ); ?></p>
@@ -519,7 +930,10 @@ class Admin {
 					</thead>
 					<tbody>
 						<?php foreach ( $report['issues'] as $issue ) : ?>
-							<?php $edit_link = ! empty( $issue['product_id'] ) ? get_edit_post_link( (int) $issue['product_id'] ) : ''; ?>
+							<?php
+							$edit_link = ! empty( $issue['product_id'] ) ? get_edit_post_link( (int) $issue['product_id'] ) : '';
+							$bulk_flt  = 'APPAREL_MISSING_REQUIRED_ATTR' === $issue['code'] ? 'apparel_missing' : ( 'INVALID_GTIN' === $issue['code'] ? 'invalid_gtin' : 'flagged' );
+							?>
 							<tr data-severity="<?php echo esc_attr( $issue['severity'] ); ?>">
 								<td><span class="feedmint-badge feedmint-badge-<?php echo esc_attr( $issue['severity'] ); ?>"><?php echo esc_html( strtoupper( $issue['severity'] ) ); ?></span></td>
 								<td><?php echo esc_html( $issue['item_id'] ); ?><br /><small><?php echo esc_html( $issue['title'] ); ?></small></td>
@@ -529,6 +943,7 @@ class Admin {
 									<?php if ( $edit_link ) : ?>
 										<a href="<?php echo esc_url( $edit_link ); ?>" class="button button-small"><?php esc_html_e( 'Edit', 'feedmint-for-woocommerce' ); ?></a>
 									<?php endif; ?>
+									<a href="<?php echo esc_url( self::tab_url( 'bulk', '', array( 'fm_filter' => $bulk_flt ) ) ); ?>" class="button button-small"><?php esc_html_e( 'Bulk Fix', 'feedmint-for-woocommerce' ); ?></a>
 								</td>
 							</tr>
 						<?php endforeach; ?>
@@ -540,7 +955,7 @@ class Admin {
 	}
 
 	/**
-	 * Render Tab 3: Strictly opt-in Cloud Live URL Check.
+	 * Render Tab 4: Strictly opt-in Cloud Live URL & Store Trust Audit.
 	 */
 	private static function render_cloud_tab() {
 		$settings     = Settings::get();
@@ -548,10 +963,10 @@ class Admin {
 		$last_cloud   = Cloud_Bridge::get_last_report();
 		?>
 		<div class="feedmint-card feedmint-card-accent">
-			<h2><?php esc_html_e( 'Opt-In Live URL Mismatch Check (Cloud)', 'feedmint-for-woocommerce' ); ?></h2>
+			<h2><?php esc_html_e( 'Opt-In Live URL & Store Trust Audit (Cloud)', 'feedmint-for-woocommerce' ); ?></h2>
 			<p class="feedmint-consent">
 				<strong><?php esc_html_e( 'Off by default — privacy disclosure:', 'feedmint-for-woocommerce' ); ?></strong>
-				<?php esc_html_e( 'Nothing is ever sent automatically on activation, cron, or page load. Only when you click "Run Free 20-SKU Live Check" below does your store send its public XML feed URL (and optional store-scoped token) to https://feedmint.xianyuhouse.site to compare live cached product HTML, JSON-LD schema, availability, and image health against your XML. Zero customer PII, zero order data, and zero wp-admin credentials are transmitted.', 'feedmint-for-woocommerce' ); ?>
+				<?php esc_html_e( 'Nothing is ever sent automatically on activation, cron, or page load. Only when you click "Run Free 20-SKU Live Check" below does your store send its public XML feed URL (and optional store-scoped token) to https://feedmint.xianyuhouse.site to compare live cached product HTML, JSON-LD schema, availability, image health, and up to 6 public storefront policy/contact pages against GMC rules. Zero customer PII, zero order data, and zero wp-admin credentials are transmitted.', 'feedmint-for-woocommerce' ); ?>
 			</p>
 			<p>
 				<?php esc_html_e( 'Every local WooCommerce plugin feature stays 100% free and unlocked with no license key required.', 'feedmint-for-woocommerce' ); ?>
@@ -559,18 +974,25 @@ class Admin {
 				<a href="https://feedmint.xianyuhouse.site/terms.html" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Terms', 'feedmint-for-woocommerce' ); ?></a> ·
 				<a href="https://feedmint.xianyuhouse.site/dashboard.html" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open Cloud Dashboard', 'feedmint-for-woocommerce' ); ?></a>
 			</p>
-			<p>
+			<div class="feedmint-action-row">
 				<button type="button" class="button button-primary feedmint-btn-primary" id="feedmint-run-live-check"><?php esc_html_e( 'Run Free 20-SKU Live Check', 'feedmint-for-woocommerce' ); ?></button>
+				<button type="button" class="button" id="feedmint-quick-enable-fixer" data-mode="both"><?php esc_html_e( 'Enable Variation JSON-LD Fixer', 'feedmint-for-woocommerce' ); ?></button>
+				<button type="button" class="button" data-feedmint-purge-cache="1"><?php esc_html_e( 'Purge Cache & Re-Check', 'feedmint-for-woocommerce' ); ?></button>
 				<span id="feedmint-live-status" class="feedmint-live-status"></span>
-			</p>
+			</div>
 		</div>
 
-		<div class="feedmint-card" id="feedmint-cloud-results">
-			<h3><?php esc_html_e( 'Latest Live URL Check Results', 'feedmint-for-woocommerce' ); ?></h3>
+		<div id="feedmint-cloud-results">
 			<?php if ( ! $last_cloud ) : ?>
-				<p><?php esc_html_e( 'No live URL check has been executed from this store yet.', 'feedmint-for-woocommerce' ); ?></p>
+				<div class="feedmint-card">
+					<h3><?php esc_html_e( 'Latest Live URL & Store Trust Results', 'feedmint-for-woocommerce' ); ?></h3>
+					<p><?php esc_html_e( 'No live URL check has been executed from this store yet.', 'feedmint-for-woocommerce' ); ?></p>
+				</div>
 			<?php else : ?>
 				<?php
+				if ( isset( $last_cloud['storeTrust'] ) && is_array( $last_cloud['storeTrust'] ) ) {
+					self::render_store_trust_card( $last_cloud['storeTrust'] );
+				}
 				$summary  = isset( $last_cloud['summary'] ) && is_array( $last_cloud['summary'] ) ? $last_cloud['summary'] : array();
 				$partial  = isset( $last_cloud['partialCoverage'] ) && is_array( $last_cloud['partialCoverage'] ) ? $last_cloud['partialCoverage'] : array();
 				$findings = isset( $last_cloud['findings'] ) && is_array( $last_cloud['findings'] ) ? $last_cloud['findings'] : array();
@@ -580,96 +1002,99 @@ class Admin {
 				$warn_cnt = isset( $summary['warning'] ) ? (int) $summary['warning'] : 0;
 				$unv_cnt  = isset( $summary['unverifiable'] ) ? (int) $summary['unverifiable'] : 0;
 				?>
-				<div class="feedmint-metrics">
-					<div class="feedmint-metric feedmint-metric-score">
-						<span class="feedmint-metric-label"><?php esc_html_e( 'Live Readiness Score', 'feedmint-for-woocommerce' ); ?></span>
-						<strong><?php echo esc_html( $score ); ?></strong>
+				<div class="feedmint-card">
+					<h3><?php esc_html_e( 'Latest Live URL Check Results (SKU Feed vs Live)', 'feedmint-for-woocommerce' ); ?></h3>
+					<div class="feedmint-metrics">
+						<div class="feedmint-metric feedmint-metric-score">
+							<span class="feedmint-metric-label"><?php esc_html_e( 'Live Readiness Score', 'feedmint-for-woocommerce' ); ?></span>
+							<strong><?php echo esc_html( $score ); ?></strong>
+						</div>
+						<div class="feedmint-metric">
+							<span class="feedmint-metric-label"><?php esc_html_e( 'SKUs Checked', 'feedmint-for-woocommerce' ); ?></span>
+							<strong><?php echo esc_html( (string) $checked ); ?></strong>
+						</div>
+						<div class="feedmint-metric feedmint-metric-critical">
+							<span class="feedmint-metric-label"><?php esc_html_e( 'Critical', 'feedmint-for-woocommerce' ); ?></span>
+							<strong><?php echo esc_html( (string) $crit_cnt ); ?></strong>
+						</div>
+						<div class="feedmint-metric feedmint-metric-warning">
+							<span class="feedmint-metric-label"><?php esc_html_e( 'Warnings', 'feedmint-for-woocommerce' ); ?></span>
+							<strong><?php echo esc_html( (string) $warn_cnt ); ?></strong>
+						</div>
+						<div class="feedmint-metric feedmint-metric-info">
+							<span class="feedmint-metric-label"><?php esc_html_e( 'Unverifiable', 'feedmint-for-woocommerce' ); ?></span>
+							<strong><?php echo esc_html( (string) $unv_cnt ); ?></strong>
+						</div>
 					</div>
-					<div class="feedmint-metric">
-						<span class="feedmint-metric-label"><?php esc_html_e( 'SKUs Checked', 'feedmint-for-woocommerce' ); ?></span>
-						<strong><?php echo esc_html( (string) $checked ); ?></strong>
-					</div>
-					<div class="feedmint-metric feedmint-metric-critical">
-						<span class="feedmint-metric-label"><?php esc_html_e( 'Critical', 'feedmint-for-woocommerce' ); ?></span>
-						<strong><?php echo esc_html( (string) $crit_cnt ); ?></strong>
-					</div>
-					<div class="feedmint-metric feedmint-metric-warning">
-						<span class="feedmint-metric-label"><?php esc_html_e( 'Warnings', 'feedmint-for-woocommerce' ); ?></span>
-						<strong><?php echo esc_html( (string) $warn_cnt ); ?></strong>
-					</div>
-					<div class="feedmint-metric feedmint-metric-info">
-						<span class="feedmint-metric-label"><?php esc_html_e( 'Unverifiable', 'feedmint-for-woocommerce' ); ?></span>
-						<strong><?php echo esc_html( (string) $unv_cnt ); ?></strong>
-					</div>
-				</div>
 
-				<?php if ( ! empty( $partial['capped'] ) ) : ?>
-					<div class="feedmint-inline-banner feedmint-warn-banner">
-						<?php
-						echo esc_html(
-							sprintf(
-								/* translators: 1: checked count, 2: total count */
-								__( 'Partial Coverage: checked %1$d of %2$d SKUs (deterministic priority sample). Unchecked SKUs are not claimed clean.', 'feedmint-for-woocommerce' ),
-								isset( $partial['checked'] ) ? (int) $partial['checked'] : 0,
-								isset( $partial['total'] ) ? (int) $partial['total'] : 0
-							)
-						);
-						?>
-					</div>
-				<?php endif; ?>
+					<?php if ( ! empty( $partial['capped'] ) ) : ?>
+						<div class="feedmint-inline-banner feedmint-warn-banner">
+							<?php
+							echo esc_html(
+								sprintf(
+									/* translators: 1: checked count, 2: total count */
+									__( 'Partial Coverage: checked %1$d of %2$d SKUs (deterministic priority sample). Unchecked SKUs are not claimed clean.', 'feedmint-for-woocommerce' ),
+									isset( $partial['checked'] ) ? (int) $partial['checked'] : 0,
+									isset( $partial['total'] ) ? (int) $partial['total'] : 0
+								)
+							);
+							?>
+						</div>
+					<?php endif; ?>
 
-				<?php if ( ! empty( $last_cloud['findingsTruncated'] ) ) : ?>
-					<div class="feedmint-inline-banner feedmint-warn-banner">
-						<?php esc_html_e( 'Stored findings table capped at 500 rows (showing first 100 below). Summary counts above reflect every checked SKU.', 'feedmint-for-woocommerce' ); ?>
-					</div>
-				<?php endif; ?>
+					<?php if ( ! empty( $last_cloud['findingsTruncated'] ) ) : ?>
+						<div class="feedmint-inline-banner feedmint-warn-banner">
+							<?php esc_html_e( 'Stored findings table capped at 500 rows (showing first 100 below). Summary counts above reflect every checked SKU.', 'feedmint-for-woocommerce' ); ?>
+						</div>
+					<?php endif; ?>
 
-				<?php if ( empty( $findings ) ) : ?>
-					<p><?php esc_html_e( 'Zero issues detected across checked items.', 'feedmint-for-woocommerce' ); ?></p>
-				<?php else : ?>
-					<table class="widefat striped feedmint-table" id="feedmint-cloud-table">
-						<thead>
-							<tr>
-								<th><?php esc_html_e( 'Severity', 'feedmint-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'SKU / Product', 'feedmint-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'Code', 'feedmint-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'Feed vs Live & Fix Hint', 'feedmint-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'URL', 'feedmint-for-woocommerce' ); ?></th>
-							</tr>
-						</thead>
-						<tbody>
-							<?php foreach ( array_slice( $findings, 0, 100 ) as $finding ) : ?>
-								<?php
-								$sev       = isset( $finding['severity'] ) ? strtolower( (string) $finding['severity'] ) : 'warning';
-								$sev_class = in_array( $sev, array( 'critical', 'warning', 'unverifiable' ), true ) ? $sev : 'warning';
-								$item_id   = isset( $finding['itemId'] ) ? (string) $finding['itemId'] : '';
-								$title     = isset( $finding['title'] ) ? (string) $finding['title'] : '';
-								$code      = isset( $finding['code'] ) ? (string) $finding['code'] : '';
-								$hint      = isset( $finding['hint'] ) ? (string) $finding['hint'] : '';
-								$safe_url  = isset( $finding['link'] ) ? self::safe_http_url( (string) $finding['link'] ) : '';
-								?>
+					<?php if ( empty( $findings ) ) : ?>
+						<p><?php esc_html_e( 'Zero issues detected across checked items.', 'feedmint-for-woocommerce' ); ?></p>
+					<?php else : ?>
+						<table class="widefat striped feedmint-table" id="feedmint-cloud-table">
+							<thead>
 								<tr>
-									<td><span class="feedmint-badge feedmint-badge-<?php echo esc_attr( $sev_class ); ?>"><?php echo esc_html( strtoupper( $sev_class ) ); ?></span></td>
-									<td><?php echo esc_html( $item_id ); ?><?php if ( '' !== $title ) : ?><br /><small><?php echo esc_html( $title ); ?></small><?php endif; ?></td>
-									<td><code><?php echo esc_html( $code ); ?></code></td>
-									<td>
-										<?php echo self::render_cloud_diff_html( $finding ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All values escaped inside render_cloud_diff_html(). ?>
-										<?php if ( '' !== $hint ) : ?>
-											<small class="feedmint-hint"><?php echo esc_html( $hint ); ?></small>
-										<?php endif; ?>
-									</td>
-									<td>
-										<?php if ( '' !== $safe_url ) : ?>
-											<a href="<?php echo esc_url( $safe_url ); ?>" class="button button-small" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open URL', 'feedmint-for-woocommerce' ); ?></a>
-										<?php else : ?>
-											—
-										<?php endif; ?>
-									</td>
+									<th><?php esc_html_e( 'Severity', 'feedmint-for-woocommerce' ); ?></th>
+									<th><?php esc_html_e( 'SKU / Product', 'feedmint-for-woocommerce' ); ?></th>
+									<th><?php esc_html_e( 'Code', 'feedmint-for-woocommerce' ); ?></th>
+									<th><?php esc_html_e( 'Feed vs Live & Fix Hint', 'feedmint-for-woocommerce' ); ?></th>
+									<th><?php esc_html_e( 'URL', 'feedmint-for-woocommerce' ); ?></th>
 								</tr>
-							<?php endforeach; ?>
-						</tbody>
-					</table>
-				<?php endif; ?>
+							</thead>
+							<tbody>
+								<?php foreach ( array_slice( $findings, 0, 100 ) as $finding ) : ?>
+									<?php
+									$sev       = isset( $finding['severity'] ) ? strtolower( (string) $finding['severity'] ) : 'warning';
+									$sev_class = in_array( $sev, array( 'critical', 'warning', 'unverifiable' ), true ) ? $sev : 'warning';
+									$item_id   = isset( $finding['itemId'] ) ? (string) $finding['itemId'] : '';
+									$title     = isset( $finding['title'] ) ? (string) $finding['title'] : '';
+									$code      = isset( $finding['code'] ) ? (string) $finding['code'] : '';
+									$hint      = isset( $finding['hint'] ) ? (string) $finding['hint'] : '';
+									$safe_url  = isset( $finding['link'] ) ? self::safe_http_url( (string) $finding['link'] ) : '';
+									?>
+									<tr>
+										<td><span class="feedmint-badge feedmint-badge-<?php echo esc_attr( $sev_class ); ?>"><?php echo esc_html( strtoupper( $sev_class ) ); ?></span></td>
+										<td><?php echo esc_html( $item_id ); ?><?php if ( '' !== $title ) : ?><br /><small><?php echo esc_html( $title ); ?></small><?php endif; ?></td>
+										<td><code><?php echo esc_html( $code ); ?></code></td>
+										<td>
+											<?php echo self::render_cloud_diff_html( $finding ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All values escaped inside render_cloud_diff_html(). ?>
+											<?php if ( '' !== $hint ) : ?>
+												<small class="feedmint-hint"><?php echo esc_html( $hint ); ?></small>
+											<?php endif; ?>
+										</td>
+										<td>
+											<?php if ( '' !== $safe_url ) : ?>
+												<a href="<?php echo esc_url( $safe_url ); ?>" class="button button-small" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open URL', 'feedmint-for-woocommerce' ); ?></a>
+											<?php else : ?>
+												—
+											<?php endif; ?>
+										</td>
+									</tr>
+								<?php endforeach; ?>
+							</tbody>
+						</table>
+					<?php endif; ?>
+				</div>
 			<?php endif; ?>
 		</div>
 
@@ -687,15 +1112,13 @@ class Admin {
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row"><label for="fm_custom_verify"><?php esc_html_e( 'Custom Verify Token', 'feedmint-for-woocommerce' ); ?></label></th>
-						<td>
-							<input id="fm_custom_verify" type="text" class="regular-text" name="custom_verify_token" value="<?php echo esc_attr( $settings['custom_verify_token'] ); ?>" placeholder="<?php esc_attr_e( 'Optional override from Dashboard wizard', 'feedmint-for-woocommerce' ); ?>" />
-						</td>
+						<td><input id="fm_custom_verify" type="text" class="regular-text" name="custom_verify_token" value="<?php echo esc_attr( $settings['custom_verify_token'] ); ?>" /></td>
 					</tr>
 					<tr>
 						<th scope="row"><label for="fm_store_token"><?php esc_html_e( 'Store-Scoped Token (Optional)', 'feedmint-for-woocommerce' ); ?></label></th>
 						<td>
 							<input id="fm_store_token" type="password" class="regular-text" name="cloud_store_token" value="<?php echo esc_attr( $settings['cloud_store_token'] ); ?>" autocomplete="off" placeholder="fm_st_..." />
-							<p class="description"><?php esc_html_e( 'Optional least-privilege token minted per store in https://feedmint.xianyuhouse.site/dashboard.html. Never paste an Agency master Creem license key into a client WordPress site.', 'feedmint-for-woocommerce' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Least-privilege token minted per store in https://feedmint.xianyuhouse.site/dashboard.html. Never paste an Agency master Creem key into a client site.', 'feedmint-for-woocommerce' ); ?></p>
 						</td>
 					</tr>
 				</table>
@@ -708,30 +1131,99 @@ class Admin {
 	}
 
 	/**
-	 * Render Tab 4: Status, Logs & Support.
+	 * Render Tab 5: Status, Environment Diagnostics, Feed & Cache Logs, and Support.
 	 */
 	private static function render_status_tab() {
-		$run_state = Feed_Generator::get_run_state();
-		$logs      = Settings::get_logs();
-		$feed_path = Settings::get_feed_file_path();
-		$file_size = file_exists( $feed_path ) ? size_format( (int) filesize( $feed_path ) ) : __( 'Not generated yet', 'feedmint-for-woocommerce' );
-		$as_active = function_exists( 'as_next_scheduled_action' ) ? as_next_scheduled_action( Feed_Generator::HOOK_SCHEDULED_START, array(), Feed_Generator::ACTION_GROUP ) : false;
+		$feeds      = Feeds::get_all();
+		$logs       = Settings::get_logs();
+		$cache_logs = Cache_Purger::get_logs();
+		$env        = I18n_Currency::detect_environment();
+		$caches     = Cache_Purger::detect_plugins();
+		$seo_prov   = Storefront_Fixer::detect_seo_schema_provider();
+		$as_active  = function_exists( 'as_next_scheduled_action' ) ? as_next_scheduled_action( Feed_Generator::HOOK_SCHEDULED_START, array(), Feed_Generator::ACTION_GROUP ) : false;
+		$settings   = Settings::get();
 		?>
 		<div class="feedmint-card feedmint-card-accent">
-			<h2><?php esc_html_e( 'Generation Status', 'feedmint-for-woocommerce' ); ?></h2>
+			<h2><?php esc_html_e( 'Multi-Feed Build Status', 'feedmint-for-woocommerce' ); ?></h2>
 			<table class="widefat striped feedmint-table">
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'Profile', 'feedmint-for-woocommerce' ); ?></th>
+						<th><?php esc_html_e( 'Format', 'feedmint-for-woocommerce' ); ?></th>
+						<th><?php esc_html_e( 'Status', 'feedmint-for-woocommerce' ); ?></th>
+						<th><?php esc_html_e( 'Items', 'feedmint-for-woocommerce' ); ?></th>
+						<th><?php esc_html_e( 'Size', 'feedmint-for-woocommerce' ); ?></th>
+						<th><?php esc_html_e( 'Last Completed (UTC)', 'feedmint-for-woocommerce' ); ?></th>
+					</tr>
+				</thead>
 				<tbody>
-					<tr><th><?php esc_html_e( 'Last Run Status', 'feedmint-for-woocommerce' ); ?></th><td><?php echo esc_html( isset( $run_state['status'] ) ? $run_state['status'] : 'never_run' ); ?></td></tr>
-					<tr><th><?php esc_html_e( 'Last Completed', 'feedmint-for-woocommerce' ); ?></th><td><?php echo esc_html( isset( $run_state['completed_at'] ) ? $run_state['completed_at'] : '—' ); ?></td></tr>
-					<tr><th><?php esc_html_e( 'Emitted Items (SKUs)', 'feedmint-for-woocommerce' ); ?></th><td><?php echo esc_html( isset( $run_state['item_count'] ) ? (string) $run_state['item_count'] : '0' ); ?></td></tr>
-					<tr><th><?php esc_html_e( 'XML File Size', 'feedmint-for-woocommerce' ); ?></th><td><?php echo esc_html( $file_size ); ?></td></tr>
-					<tr><th><?php esc_html_e( 'Next Scheduled Run', 'feedmint-for-woocommerce' ); ?></th><td><?php echo esc_html( $as_active ? gmdate( 'c', (int) $as_active ) : __( 'Manual / Not scheduled', 'feedmint-for-woocommerce' ) ); ?></td></tr>
+					<?php foreach ( $feeds as $fid => $fobj ) : ?>
+						<?php
+						$rs   = Feeds::get_run_state( $fid );
+						$path = Feeds::get_file_path( $fobj );
+						$size = file_exists( $path ) ? size_format( (int) filesize( $path ) ) : __( 'Not generated yet', 'feedmint-for-woocommerce' );
+						?>
+						<tr>
+							<td><strong><?php echo esc_html( $fobj['name'] ); ?></strong><br /><small><code><?php echo esc_html( $fid ); ?></code></small></td>
+							<td><code><?php echo esc_html( $fobj['format'] ); ?></code></td>
+							<td><?php echo esc_html( isset( $rs['status'] ) ? $rs['status'] : 'never_run' ); ?></td>
+							<td><?php echo esc_html( isset( $rs['item_count'] ) ? (string) $rs['item_count'] : '0' ); ?></td>
+							<td><?php echo esc_html( $size ); ?></td>
+							<td><?php echo esc_html( isset( $rs['completed_at'] ) ? $rs['completed_at'] : '—' ); ?></td>
+						</tr>
+					<?php endforeach; ?>
 				</tbody>
 			</table>
+			<p class="description">
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: %s: next scheduled run ISO date or label */
+						__( 'Next scheduled Action Scheduler run: %s', 'feedmint-for-woocommerce' ),
+						$as_active ? gmdate( 'c', (int) $as_active ) : __( 'Manual / Not scheduled', 'feedmint-for-woocommerce' )
+					)
+				);
+				?>
+			</p>
 		</div>
 
 		<div class="feedmint-card">
-			<h2><?php esc_html_e( 'Recent Logs (Last 20)', 'feedmint-for-woocommerce' ); ?></h2>
+			<h2><?php esc_html_e( 'Detected Store Environment', 'feedmint-for-woocommerce' ); ?></h2>
+			<div class="feedmint-metrics">
+				<div class="feedmint-metric">
+					<span class="feedmint-metric-label"><?php esc_html_e( 'Google Taxonomy Entries', 'feedmint-for-woocommerce' ); ?></span>
+					<strong><?php echo esc_html( (string) Taxonomy::count() ); ?></strong>
+				</div>
+				<div class="feedmint-metric">
+					<span class="feedmint-metric-label"><?php esc_html_e( 'i18n Plugins', 'feedmint-for-woocommerce' ); ?></span>
+					<strong><?php echo esc_html( ! empty( $env['i18n_plugins'] ) ? implode( ', ', $env['i18n_plugins'] ) : __( 'None', 'feedmint-for-woocommerce' ) ); ?></strong>
+				</div>
+				<div class="feedmint-metric">
+					<span class="feedmint-metric-label"><?php esc_html_e( 'Currency Plugins', 'feedmint-for-woocommerce' ); ?></span>
+					<strong><?php echo esc_html( ! empty( $env['currency_plugins'] ) ? implode( ', ', $env['currency_plugins'] ) : $env['base_currency'] ); ?></strong>
+				</div>
+				<div class="feedmint-metric">
+					<span class="feedmint-metric-label"><?php esc_html_e( 'Cache Plugins', 'feedmint-for-woocommerce' ); ?></span>
+					<strong><?php echo esc_html( ! empty( $caches ) ? implode( ', ', $caches ) : __( 'None', 'feedmint-for-woocommerce' ) ); ?></strong>
+				</div>
+			</div>
+			<p class="description">
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: 1: SEO provider or None, 2: variation fixer state, 3: dedupe state */
+						__( 'SEO Schema Provider: %1$s | Variation JSON-LD Fixer: %2$s | Duplicate Schema Dedupe: %3$s', 'feedmint-for-woocommerce' ),
+						'' !== $seo_prov ? $seo_prov : __( 'None detected', 'feedmint-for-woocommerce' ),
+						'yes' === $settings['fix_variation_jsonld'] ? __( 'ON', 'feedmint-for-woocommerce' ) : __( 'OFF (default)', 'feedmint-for-woocommerce' ),
+						'yes' === $settings['dedupe_product_schema'] ? __( 'ON', 'feedmint-for-woocommerce' ) : __( 'OFF (default)', 'feedmint-for-woocommerce' )
+					)
+				);
+				?>
+			</p>
+		</div>
+
+		<div class="feedmint-card">
+			<h2><?php esc_html_e( 'Recent Build Logs (Last 20)', 'feedmint-for-woocommerce' ); ?></h2>
 			<?php if ( empty( $logs ) ) : ?>
 				<p><?php esc_html_e( 'No log entries recorded yet.', 'feedmint-for-woocommerce' ); ?></p>
 			<?php else : ?>
@@ -757,6 +1249,32 @@ class Admin {
 		</div>
 
 		<div class="feedmint-card">
+			<h2><?php esc_html_e( 'Cache Purge Logs (Last 20)', 'feedmint-for-woocommerce' ); ?></h2>
+			<?php if ( empty( $cache_logs ) ) : ?>
+				<p><?php esc_html_e( 'No cache purge events recorded yet.', 'feedmint-for-woocommerce' ); ?></p>
+			<?php else : ?>
+				<table class="widefat striped feedmint-table">
+					<thead>
+						<tr>
+							<th><?php esc_html_e( 'Timestamp (UTC)', 'feedmint-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Level', 'feedmint-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Message', 'feedmint-for-woocommerce' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $cache_logs as $row ) : ?>
+							<tr>
+								<td><code><?php echo esc_html( isset( $row['time'] ) ? $row['time'] : '' ); ?></code></td>
+								<td><?php echo esc_html( isset( $row['level'] ) ? strtoupper( $row['level'] ) : 'INFO' ); ?></td>
+								<td><?php echo esc_html( isset( $row['message'] ) ? $row['message'] : '' ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			<?php endif; ?>
+		</div>
+
+		<div class="feedmint-card">
 			<h2><?php esc_html_e( 'Support & Bug Reports', 'feedmint-for-woocommerce' ); ?></h2>
 			<ul class="feedmint-support-links">
 				<li><a href="https://github.com/luorenyu/feedmint-for-woocommerce/issues" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'GitHub Issues (Public Plugin Repo)', 'feedmint-for-woocommerce' ); ?></a></li>
@@ -764,7 +1282,7 @@ class Admin {
 				<li><a href="https://wordpress.org/support/plugin/feedmint-for-woocommerce/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'WordPress.org Support Forum', 'feedmint-for-woocommerce' ); ?></a></li>
 				<li><?php esc_html_e( 'Email:', 'feedmint-for-woocommerce' ); ?> <a href="mailto:xianyuhouse@gmail.com">xianyuhouse@gmail.com</a></li>
 			</ul>
-			<p class="description"><?php esc_html_e( 'FeedMint for WooCommerce is an independent product and is not affiliated with Google LLC or Automattic / WooCommerce.', 'feedmint-for-woocommerce' ); ?></p>
+			<p class="description"><?php esc_html_e( 'FeedMint for WooCommerce is an independent product and is not affiliated with Google LLC, Meta Platforms, or Automattic / WooCommerce.', 'feedmint-for-woocommerce' ); ?></p>
 		</div>
 		<?php
 	}

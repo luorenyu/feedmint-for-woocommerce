@@ -1,6 +1,6 @@
 <?php
 /**
- * Product and variation GMC metadata fields and fallback resolution.
+ * Product and variation GMC metadata fields (incl. apparel & EU attrs) and fallback resolution.
  *
  * @package FeedMint
  */
@@ -13,14 +13,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Product_Fields {
 
-	const META_GTIN            = '_feedmint_gtin';
-	const META_MPN             = '_feedmint_mpn';
-	const META_BRAND           = '_feedmint_brand';
-	const META_CONDITION       = '_feedmint_condition';
-	const META_GOOGLE_CATEGORY = '_feedmint_google_category';
-	const META_VIDEO_LINK      = '_feedmint_video_link';
-	const META_CUSTOM_LABEL_0  = '_feedmint_custom_label_0';
-	const META_EXCLUDE         = '_feedmint_exclude';
+	const META_GTIN                     = '_feedmint_gtin';
+	const META_MPN                      = '_feedmint_mpn';
+	const META_BRAND                    = '_feedmint_brand';
+	const META_CONDITION                = '_feedmint_condition';
+	const META_GOOGLE_CATEGORY          = '_feedmint_google_category';
+	const META_PRODUCT_TYPE             = '_feedmint_product_type';
+	const META_GENDER                   = '_feedmint_gender';
+	const META_AGE_GROUP                = '_feedmint_age_group';
+	const META_MATERIAL                 = '_feedmint_material';
+	const META_PATTERN                  = '_feedmint_pattern';
+	const META_UNIT_PRICING_MEASURE     = '_feedmint_unit_pricing_measure';
+	const META_UNIT_PRICING_BASE        = '_feedmint_unit_pricing_base_measure';
+	const META_MULTIPACK                = '_feedmint_multipack';
+	const META_IS_BUNDLE                = '_feedmint_is_bundle';
+	const META_VIDEO_LINK               = '_feedmint_video_link';
+	const META_CUSTOM_LABEL_0           = '_feedmint_custom_label_0';
+	const META_CUSTOM_LABEL_1           = '_feedmint_custom_label_1';
+	const META_CUSTOM_LABEL_2           = '_feedmint_custom_label_2';
+	const META_CUSTOM_LABEL_3           = '_feedmint_custom_label_3';
+	const META_CUSTOM_LABEL_4           = '_feedmint_custom_label_4';
+	const META_EXCLUDE                  = '_feedmint_exclude';
 
 	/**
 	 * Register WooCommerce product editor and variation hooks.
@@ -35,6 +48,21 @@ class Product_Fields {
 	}
 
 	/**
+	 * Return custom label meta key array indexed 0..4.
+	 *
+	 * @return array
+	 */
+	public static function custom_label_keys() {
+		return array(
+			0 => self::META_CUSTOM_LABEL_0,
+			1 => self::META_CUSTOM_LABEL_1,
+			2 => self::META_CUSTOM_LABEL_2,
+			3 => self::META_CUSTOM_LABEL_3,
+			4 => self::META_CUSTOM_LABEL_4,
+		);
+	}
+
+	/**
 	 * Add FeedMint GMC tab to WooCommerce product data metabox.
 	 *
 	 * @param array $tabs Existing tabs.
@@ -44,7 +72,7 @@ class Product_Fields {
 		$tabs['feedmint_gmc'] = array(
 			'label'    => __( 'FeedMint GMC', 'feedmint-for-woocommerce' ),
 			'target'   => 'feedmint_gmc_product_data',
-			'class'    => array( 'show_if_simple', 'show_if_variable' ),
+			'class'    => array( 'show_if_simple', 'show_if_variable', 'show_if_grouped', 'show_if_bundle', 'show_if_composite' ),
 			'priority' => 65,
 		);
 		return $tabs;
@@ -96,15 +124,15 @@ class Product_Fields {
 
 		woocommerce_wp_select(
 			array(
-				'id'          => self::META_CONDITION,
-				'label'       => __( 'Condition', 'feedmint-for-woocommerce' ),
-				'options'     => array(
+				'id'      => self::META_CONDITION,
+				'label'   => __( 'Condition', 'feedmint-for-woocommerce' ),
+				'options' => array(
 					''            => __( 'Use store default', 'feedmint-for-woocommerce' ),
 					'new'         => __( 'New', 'feedmint-for-woocommerce' ),
 					'refurbished' => __( 'Refurbished', 'feedmint-for-woocommerce' ),
 					'used'        => __( 'Used', 'feedmint-for-woocommerce' ),
 				),
-				'value'       => get_post_meta( $post_id, self::META_CONDITION, true ),
+				'value'   => get_post_meta( $post_id, self::META_CONDITION, true ),
 			)
 		);
 
@@ -113,14 +141,122 @@ class Product_Fields {
 				'id'                => self::META_GOOGLE_CATEGORY,
 				'label'             => __( 'Google Product Category', 'feedmint-for-woocommerce' ),
 				'desc_tip'          => true,
-				'description'       => __( 'Overrides category mapping and store default Google Product Category.', 'feedmint-for-woocommerce' ),
+				'description'       => __( 'Search all 5,595 official Google Product Taxonomy entries. Overrides category mapping and store default.', 'feedmint-for-woocommerce' ),
 				'value'             => get_post_meta( $post_id, self::META_GOOGLE_CATEGORY, true ),
+				'class'             => 'short feedmint-tax-input',
 				'custom_attributes' => array(
-					'list' => 'feedmint_product_taxonomy_list',
+					'data-feedmint-taxonomy-picker' => '1',
+					'autocomplete'                  => 'off',
 				),
 			)
 		);
 
+		woocommerce_wp_text_input(
+			array(
+				'id'          => self::META_PRODUCT_TYPE,
+				'label'       => __( 'Product Type (g:product_type)', 'feedmint-for-woocommerce' ),
+				'desc_tip'    => true,
+				'description' => __( 'Optional override. Leave blank to auto-generate WooCommerce primary category breadcrumb (Parent > Child).', 'feedmint-for-woocommerce' ),
+				'value'       => get_post_meta( $post_id, self::META_PRODUCT_TYPE, true ),
+			)
+		);
+		echo '</div>';
+
+		echo '<div class="options_group">';
+		woocommerce_wp_select(
+			array(
+				'id'      => self::META_GENDER,
+				'label'   => __( 'Gender (g:gender)', 'feedmint-for-woocommerce' ),
+				'options' => array(
+					''       => __( 'Use default / none', 'feedmint-for-woocommerce' ),
+					'male'   => __( 'Male', 'feedmint-for-woocommerce' ),
+					'female' => __( 'Female', 'feedmint-for-woocommerce' ),
+					'unisex' => __( 'Unisex', 'feedmint-for-woocommerce' ),
+				),
+				'value'   => get_post_meta( $post_id, self::META_GENDER, true ),
+			)
+		);
+
+		woocommerce_wp_select(
+			array(
+				'id'      => self::META_AGE_GROUP,
+				'label'   => __( 'Age Group (g:age_group)', 'feedmint-for-woocommerce' ),
+				'options' => array(
+					''        => __( 'Use default / none', 'feedmint-for-woocommerce' ),
+					'newborn' => __( 'Newborn', 'feedmint-for-woocommerce' ),
+					'infant'  => __( 'Infant', 'feedmint-for-woocommerce' ),
+					'toddler' => __( 'Toddler', 'feedmint-for-woocommerce' ),
+					'kids'    => __( 'Kids', 'feedmint-for-woocommerce' ),
+					'adult'   => __( 'Adult', 'feedmint-for-woocommerce' ),
+				),
+				'value'   => get_post_meta( $post_id, self::META_AGE_GROUP, true ),
+			)
+		);
+
+		woocommerce_wp_text_input(
+			array(
+				'id'    => self::META_MATERIAL,
+				'label' => __( 'Material (g:material)', 'feedmint-for-woocommerce' ),
+				'value' => get_post_meta( $post_id, self::META_MATERIAL, true ),
+			)
+		);
+
+		woocommerce_wp_text_input(
+			array(
+				'id'    => self::META_PATTERN,
+				'label' => __( 'Pattern (g:pattern)', 'feedmint-for-woocommerce' ),
+				'value' => get_post_meta( $post_id, self::META_PATTERN, true ),
+			)
+		);
+
+		woocommerce_wp_text_input(
+			array(
+				'id'          => self::META_UNIT_PRICING_MEASURE,
+				'label'       => __( 'Unit Pricing Measure', 'feedmint-for-woocommerce' ),
+				'desc_tip'    => true,
+				'description' => __( 'EU unit pricing, e.g. 750ml or 500g.', 'feedmint-for-woocommerce' ),
+				'value'       => get_post_meta( $post_id, self::META_UNIT_PRICING_MEASURE, true ),
+			)
+		);
+
+		woocommerce_wp_text_input(
+			array(
+				'id'          => self::META_UNIT_PRICING_BASE,
+				'label'       => __( 'Unit Pricing Base Measure', 'feedmint-for-woocommerce' ),
+				'desc_tip'    => true,
+				'description' => __( 'EU unit pricing denominator, e.g. 100ml or 1kg.', 'feedmint-for-woocommerce' ),
+				'value'       => get_post_meta( $post_id, self::META_UNIT_PRICING_BASE, true ),
+			)
+		);
+
+		woocommerce_wp_text_input(
+			array(
+				'id'          => self::META_MULTIPACK,
+				'label'       => __( 'Multipack (g:multipack)', 'feedmint-for-woocommerce' ),
+				'type'        => 'number',
+				'value'       => get_post_meta( $post_id, self::META_MULTIPACK, true ),
+				'custom_attributes' => array(
+					'min'  => '0',
+					'step' => '1',
+				),
+			)
+		);
+
+		woocommerce_wp_select(
+			array(
+				'id'      => self::META_IS_BUNDLE,
+				'label'   => __( 'Is Bundle (g:is_bundle)', 'feedmint-for-woocommerce' ),
+				'options' => array(
+					''    => __( 'Auto (yes for bundle/composite)', 'feedmint-for-woocommerce' ),
+					'yes' => __( 'Yes', 'feedmint-for-woocommerce' ),
+					'no'  => __( 'No', 'feedmint-for-woocommerce' ),
+				),
+				'value'   => get_post_meta( $post_id, self::META_IS_BUNDLE, true ),
+			)
+		);
+		echo '</div>';
+
+		echo '<div class="options_group">';
 		woocommerce_wp_text_input(
 			array(
 				'id'          => self::META_VIDEO_LINK,
@@ -132,34 +268,29 @@ class Product_Fields {
 			)
 		);
 
-		woocommerce_wp_text_input(
-			array(
-				'id'          => self::META_CUSTOM_LABEL_0,
-				'label'       => __( 'Custom Label 0', 'feedmint-for-woocommerce' ),
-				'desc_tip'    => true,
-				'description' => __( 'Optional g:custom_label_0 value for Google Shopping campaign grouping.', 'feedmint-for-woocommerce' ),
-				'value'       => get_post_meta( $post_id, self::META_CUSTOM_LABEL_0, true ),
-			)
-		);
+		foreach ( self::custom_label_keys() as $idx => $meta_key ) {
+			woocommerce_wp_text_input(
+				array(
+					'id'    => $meta_key,
+					'label' => sprintf(
+						/* translators: %d: custom label index 0-4 */
+						__( 'Custom Label %d', 'feedmint-for-woocommerce' ),
+						$idx
+					),
+					'value' => get_post_meta( $post_id, $meta_key, true ),
+				)
+			);
+		}
 
 		woocommerce_wp_checkbox(
 			array(
 				'id'          => self::META_EXCLUDE,
-				'label'       => __( 'Exclude from FeedMint XML', 'feedmint-for-woocommerce' ),
-				'description' => __( 'Omit this product (and its variations) from the Google Shopping feed.', 'feedmint-for-woocommerce' ),
+				'label'       => __( 'Exclude from FeedMint Feeds', 'feedmint-for-woocommerce' ),
+				'description' => __( 'Omit this product (and its variations) from all FeedMint feeds.', 'feedmint-for-woocommerce' ),
 				'value'       => get_post_meta( $post_id, self::META_EXCLUDE, true ),
 			)
 		);
 		echo '</div>';
-
-		$taxonomy = Settings::get_bundled_taxonomy();
-		if ( ! empty( $taxonomy ) ) {
-			echo '<datalist id="feedmint_product_taxonomy_list">';
-			foreach ( $taxonomy as $term ) {
-				echo '<option value="' . esc_attr( $term ) . '"></option>';
-			}
-			echo '</datalist>';
-		}
 
 		echo '</div>';
 	}
@@ -199,11 +330,40 @@ class Product_Fields {
 		$gcat = isset( $_POST[ self::META_GOOGLE_CATEGORY ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::META_GOOGLE_CATEGORY ] ) ) : '';
 		update_post_meta( $post_id, self::META_GOOGLE_CATEGORY, $gcat );
 
+		$ptype = isset( $_POST[ self::META_PRODUCT_TYPE ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::META_PRODUCT_TYPE ] ) ) : '';
+		update_post_meta( $post_id, self::META_PRODUCT_TYPE, substr( $ptype, 0, 250 ) );
+
+		$gender = isset( $_POST[ self::META_GENDER ] ) ? sanitize_key( wp_unslash( $_POST[ self::META_GENDER ] ) ) : '';
+		update_post_meta( $post_id, self::META_GENDER, in_array( $gender, Settings::VALID_GENDERS, true ) ? $gender : '' );
+
+		$age_group = isset( $_POST[ self::META_AGE_GROUP ] ) ? sanitize_key( wp_unslash( $_POST[ self::META_AGE_GROUP ] ) ) : '';
+		update_post_meta( $post_id, self::META_AGE_GROUP, in_array( $age_group, Settings::VALID_AGE_GROUPS, true ) ? $age_group : '' );
+
+		$material = isset( $_POST[ self::META_MATERIAL ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::META_MATERIAL ] ) ) : '';
+		update_post_meta( $post_id, self::META_MATERIAL, substr( $material, 0, 100 ) );
+
+		$pattern = isset( $_POST[ self::META_PATTERN ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::META_PATTERN ] ) ) : '';
+		update_post_meta( $post_id, self::META_PATTERN, substr( $pattern, 0, 100 ) );
+
+		$unit_m = isset( $_POST[ self::META_UNIT_PRICING_MEASURE ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::META_UNIT_PRICING_MEASURE ] ) ) : '';
+		update_post_meta( $post_id, self::META_UNIT_PRICING_MEASURE, substr( $unit_m, 0, 50 ) );
+
+		$unit_b = isset( $_POST[ self::META_UNIT_PRICING_BASE ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::META_UNIT_PRICING_BASE ] ) ) : '';
+		update_post_meta( $post_id, self::META_UNIT_PRICING_BASE, substr( $unit_b, 0, 50 ) );
+
+		$multipack = isset( $_POST[ self::META_MULTIPACK ] ) ? absint( wp_unslash( $_POST[ self::META_MULTIPACK ] ) ) : 0;
+		update_post_meta( $post_id, self::META_MULTIPACK, $multipack > 0 ? (string) $multipack : '' );
+
+		$is_bundle = isset( $_POST[ self::META_IS_BUNDLE ] ) ? sanitize_key( wp_unslash( $_POST[ self::META_IS_BUNDLE ] ) ) : '';
+		update_post_meta( $post_id, self::META_IS_BUNDLE, in_array( $is_bundle, array( 'yes', 'no' ), true ) ? $is_bundle : '' );
+
 		$video = isset( $_POST[ self::META_VIDEO_LINK ] ) ? esc_url_raw( wp_unslash( $_POST[ self::META_VIDEO_LINK ] ) ) : '';
 		update_post_meta( $post_id, self::META_VIDEO_LINK, $video );
 
-		$label0 = isset( $_POST[ self::META_CUSTOM_LABEL_0 ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::META_CUSTOM_LABEL_0 ] ) ) : '';
-		update_post_meta( $post_id, self::META_CUSTOM_LABEL_0, substr( $label0, 0, 100 ) );
+		foreach ( self::custom_label_keys() as $meta_key ) {
+			$lbl = isset( $_POST[ $meta_key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $meta_key ] ) ) : '';
+			update_post_meta( $post_id, $meta_key, substr( $lbl, 0, 100 ) );
+		}
 
 		$exclude = isset( $_POST[ self::META_EXCLUDE ] ) ? 'yes' : 'no';
 		update_post_meta( $post_id, self::META_EXCLUDE, $exclude );
@@ -273,13 +433,72 @@ class Product_Fields {
 			)
 		);
 
+		woocommerce_wp_select(
+			array(
+				'id'            => self::META_GENDER . '_' . $loop_index,
+				'name'          => self::META_GENDER . '[' . $loop_index . ']',
+				'label'         => __( 'Gender', 'feedmint-for-woocommerce' ),
+				'value'         => get_post_meta( $variation_id, self::META_GENDER, true ),
+				'options'       => array(
+					''       => __( 'Inherit parent / default', 'feedmint-for-woocommerce' ),
+					'male'   => __( 'Male', 'feedmint-for-woocommerce' ),
+					'female' => __( 'Female', 'feedmint-for-woocommerce' ),
+					'unisex' => __( 'Unisex', 'feedmint-for-woocommerce' ),
+				),
+				'wrapper_class' => 'form-row form-row-first',
+			)
+		);
+
+		woocommerce_wp_select(
+			array(
+				'id'            => self::META_AGE_GROUP . '_' . $loop_index,
+				'name'          => self::META_AGE_GROUP . '[' . $loop_index . ']',
+				'label'         => __( 'Age Group', 'feedmint-for-woocommerce' ),
+				'value'         => get_post_meta( $variation_id, self::META_AGE_GROUP, true ),
+				'options'       => array(
+					''        => __( 'Inherit parent / default', 'feedmint-for-woocommerce' ),
+					'newborn' => __( 'Newborn', 'feedmint-for-woocommerce' ),
+					'infant'  => __( 'Infant', 'feedmint-for-woocommerce' ),
+					'toddler' => __( 'Toddler', 'feedmint-for-woocommerce' ),
+					'kids'    => __( 'Kids', 'feedmint-for-woocommerce' ),
+					'adult'   => __( 'Adult', 'feedmint-for-woocommerce' ),
+				),
+				'wrapper_class' => 'form-row form-row-last',
+			)
+		);
+
 		woocommerce_wp_text_input(
 			array(
-				'id'            => self::META_GOOGLE_CATEGORY . '_' . $loop_index,
-				'name'          => self::META_GOOGLE_CATEGORY . '[' . $loop_index . ']',
-				'label'         => __( 'Google Product Category Override', 'feedmint-for-woocommerce' ),
-				'value'         => get_post_meta( $variation_id, self::META_GOOGLE_CATEGORY, true ),
-				'wrapper_class' => 'form-row form-row-full',
+				'id'            => self::META_MATERIAL . '_' . $loop_index,
+				'name'          => self::META_MATERIAL . '[' . $loop_index . ']',
+				'label'         => __( 'Material', 'feedmint-for-woocommerce' ),
+				'value'         => get_post_meta( $variation_id, self::META_MATERIAL, true ),
+				'wrapper_class' => 'form-row form-row-first',
+			)
+		);
+
+		woocommerce_wp_text_input(
+			array(
+				'id'            => self::META_PATTERN . '_' . $loop_index,
+				'name'          => self::META_PATTERN . '[' . $loop_index . ']',
+				'label'         => __( 'Pattern', 'feedmint-for-woocommerce' ),
+				'value'         => get_post_meta( $variation_id, self::META_PATTERN, true ),
+				'wrapper_class' => 'form-row form-row-last',
+			)
+		);
+
+		woocommerce_wp_text_input(
+			array(
+				'id'                => self::META_GOOGLE_CATEGORY . '_' . $loop_index,
+				'name'              => self::META_GOOGLE_CATEGORY . '[' . $loop_index . ']',
+				'label'             => __( 'Google Product Category Override', 'feedmint-for-woocommerce' ),
+				'value'             => get_post_meta( $variation_id, self::META_GOOGLE_CATEGORY, true ),
+				'wrapper_class'     => 'form-row form-row-full',
+				'class'             => 'feedmint-tax-input',
+				'custom_attributes' => array(
+					'data-feedmint-taxonomy-picker' => '1',
+					'autocomplete'                  => 'off',
+				),
 			)
 		);
 
@@ -308,7 +527,7 @@ class Product_Fields {
 			array(
 				'id'            => self::META_EXCLUDE . '_' . $loop_index,
 				'name'          => self::META_EXCLUDE . '[' . $loop_index . ']',
-				'label'         => __( 'Exclude variation from FeedMint XML', 'feedmint-for-woocommerce' ),
+				'label'         => __( 'Exclude variation from FeedMint feeds', 'feedmint-for-woocommerce' ),
 				'value'         => get_post_meta( $variation_id, self::META_EXCLUDE, true ),
 				'wrapper_class' => 'form-row form-row-full',
 			)
@@ -348,6 +567,18 @@ class Product_Fields {
 			$condition = '';
 		}
 		update_post_meta( $variation_id, self::META_CONDITION, $condition );
+
+		$gender = isset( $_POST[ self::META_GENDER ][ $loop ] ) ? sanitize_key( wp_unslash( $_POST[ self::META_GENDER ][ $loop ] ) ) : '';
+		update_post_meta( $variation_id, self::META_GENDER, in_array( $gender, Settings::VALID_GENDERS, true ) ? $gender : '' );
+
+		$age_group = isset( $_POST[ self::META_AGE_GROUP ][ $loop ] ) ? sanitize_key( wp_unslash( $_POST[ self::META_AGE_GROUP ][ $loop ] ) ) : '';
+		update_post_meta( $variation_id, self::META_AGE_GROUP, in_array( $age_group, Settings::VALID_AGE_GROUPS, true ) ? $age_group : '' );
+
+		$material = isset( $_POST[ self::META_MATERIAL ][ $loop ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::META_MATERIAL ][ $loop ] ) ) : '';
+		update_post_meta( $variation_id, self::META_MATERIAL, substr( $material, 0, 100 ) );
+
+		$pattern = isset( $_POST[ self::META_PATTERN ][ $loop ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::META_PATTERN ][ $loop ] ) ) : '';
+		update_post_meta( $variation_id, self::META_PATTERN, substr( $pattern, 0, 100 ) );
 
 		$gcat = isset( $_POST[ self::META_GOOGLE_CATEGORY ][ $loop ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::META_GOOGLE_CATEGORY ][ $loop ] ) ) : '';
 		update_post_meta( $variation_id, self::META_GOOGLE_CATEGORY, $gcat );
@@ -392,7 +623,6 @@ class Product_Fields {
 			return $val;
 		}
 
-		// WC 9.2+ native global_unique_id field.
 		if ( method_exists( $product, 'get_global_unique_id' ) ) {
 			$native = Gtin::sanitize( (string) $product->get_global_unique_id() );
 			if ( '' !== $native ) {
@@ -549,6 +779,124 @@ class Product_Fields {
 		}
 
 		return isset( $settings['default_google_category'] ) ? trim( (string) $settings['default_google_category'] ) : '';
+	}
+
+	/**
+	 * Resolve g:gender with parent and global default fallback.
+	 *
+	 * @param \WC_Product      $product  Product or variation.
+	 * @param \WC_Product|null $parent   Parent product.
+	 * @param array            $settings Settings.
+	 * @return string
+	 */
+	public static function resolve_gender( $product, $parent, $settings ) {
+		$val = sanitize_key( (string) self::resolve_scalar_meta( $product, $parent, self::META_GENDER ) );
+		if ( in_array( $val, Settings::VALID_GENDERS, true ) ) {
+			return $val;
+		}
+		$def = isset( $settings['default_gender'] ) ? sanitize_key( (string) $settings['default_gender'] ) : '';
+		return in_array( $def, Settings::VALID_GENDERS, true ) ? $def : '';
+	}
+
+	/**
+	 * Resolve g:age_group with parent and global default fallback.
+	 *
+	 * @param \WC_Product      $product  Product or variation.
+	 * @param \WC_Product|null $parent   Parent product.
+	 * @param array            $settings Settings.
+	 * @return string
+	 */
+	public static function resolve_age_group( $product, $parent, $settings ) {
+		$val = sanitize_key( (string) self::resolve_scalar_meta( $product, $parent, self::META_AGE_GROUP ) );
+		if ( in_array( $val, Settings::VALID_AGE_GROUPS, true ) ) {
+			return $val;
+		}
+		$def = isset( $settings['default_age_group'] ) ? sanitize_key( (string) $settings['default_age_group'] ) : '';
+		return in_array( $def, Settings::VALID_AGE_GROUPS, true ) ? $def : '';
+	}
+
+	/**
+	 * Resolve g:product_type: explicit meta override -> WooCommerce primary category breadcrumb.
+	 *
+	 * @param \WC_Product      $product Product or variation.
+	 * @param \WC_Product|null $parent  Parent product.
+	 * @return string
+	 */
+	public static function resolve_product_type( $product, $parent ) {
+		$override = self::resolve_scalar_meta( $product, $parent, self::META_PRODUCT_TYPE );
+		if ( '' !== $override ) {
+			return $override;
+		}
+		$source_id = $parent ? (int) $parent->get_id() : (int) $product->get_id();
+		$terms     = get_the_terms( $source_id, 'product_cat' );
+		if ( ! is_array( $terms ) || empty( $terms ) ) {
+			return '';
+		}
+		// Pick deepest category term for richest breadcrumb.
+		$best_term  = $terms[0];
+		$best_depth = -1;
+		foreach ( $terms as $term ) {
+			if ( ! is_object( $term ) || ! isset( $term->term_id ) ) {
+				continue;
+			}
+			$ancestors = get_ancestors( (int) $term->term_id, 'product_cat', 'taxonomy' );
+			$depth     = is_array( $ancestors ) ? count( $ancestors ) : 0;
+			if ( $depth > $best_depth ) {
+				$best_depth = $depth;
+				$best_term  = $term;
+			}
+		}
+		$names     = array();
+		$ancestors = get_ancestors( (int) $best_term->term_id, 'product_cat', 'taxonomy' );
+		if ( is_array( $ancestors ) && ! empty( $ancestors ) ) {
+			foreach ( array_reverse( $ancestors ) as $anc_id ) {
+				$anc_term = get_term( (int) $anc_id, 'product_cat' );
+				if ( $anc_term && isset( $anc_term->name ) ) {
+					$names[] = (string) $anc_term->name;
+				}
+			}
+		}
+		if ( isset( $best_term->name ) ) {
+			$names[] = (string) $best_term->name;
+		}
+		return implode( ' > ', array_filter( $names, 'strlen' ) );
+	}
+
+	/**
+	 * Resolve g:custom_label_0..4 indexed array.
+	 *
+	 * @param \WC_Product      $product Product or variation.
+	 * @param \WC_Product|null $parent  Parent product.
+	 * @return array
+	 */
+	public static function resolve_custom_labels( $product, $parent ) {
+		$labels = array();
+		foreach ( self::custom_label_keys() as $idx => $meta_key ) {
+			$labels[ $idx ] = self::resolve_scalar_meta( $product, $parent, $meta_key );
+		}
+		return $labels;
+	}
+
+	/**
+	 * Resolve g:is_bundle ('yes', 'no', or '') with auto-yes for bundle/composite products.
+	 *
+	 * @param \WC_Product      $product Product or variation.
+	 * @param \WC_Product|null $parent  Parent product.
+	 * @return string
+	 */
+	public static function resolve_is_bundle( $product, $parent ) {
+		$meta = sanitize_key( (string) self::resolve_scalar_meta( $product, $parent, self::META_IS_BUNDLE ) );
+		if ( 'yes' === $meta || 'no' === $meta ) {
+			return $meta;
+		}
+		$target = $parent ? $parent : $product;
+		if ( is_object( $target ) && method_exists( $target, 'get_type' ) ) {
+			$type = (string) $target->get_type();
+			if ( in_array( $type, array( 'bundle', 'composite' ), true ) ) {
+				return 'yes';
+			}
+		}
+		return '';
 	}
 
 	/**

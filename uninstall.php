@@ -12,12 +12,16 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 $feedmint_options = array(
 	'feedmint_settings',
+	'feedmint_feeds',
+	'feedmint_feed_run_states',
+	'feedmint_active_runs',
 	'feedmint_run_state',
 	'feedmint_last_audit',
 	'feedmint_audit_in_progress',
 	'feedmint_last_cloud_audit',
 	'feedmint_last_cloud_report',
 	'feedmint_logs',
+	'feedmint_cache_logs',
 );
 
 foreach ( $feedmint_options as $feedmint_option ) {

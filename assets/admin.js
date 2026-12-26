@@ -12,7 +12,123 @@
 		return /^https?:\/\//i.test(s) ? s : '';
 	}
 
+	function isValidGtin(raw) {
+		var gtin = String(raw || '').replace(/[\s\-]+/g, '');
+		if (!/^(?:\d{8}|\d{12}|\d{13}|\d{14})$/.test(gtin)) return false;
+		if (/^0+$/.test(gtin)) return false;
+		var payload = gtin.slice(0, -1);
+		var check = Number(gtin.slice(-1));
+		var sum = 0;
+		var pos = 0;
+		for (var i = payload.length - 1; i >= 0; i--) {
+			sum += Number(payload[i]) * (pos % 2 === 0 ? 3 : 1);
+			pos++;
+		}
+		var expected = (10 - (sum % 10)) % 10;
+		return check === expected;
+	}
+
+	function updateGtinBadge(input) {
+		var cell = input.closest('.feedmint-gtin-cell');
+		if (!cell) return;
+		var badge = cell.querySelector('.feedmint-gs1-badge');
+		if (!badge) return;
+		var val = String(input.value || '').trim();
+		badge.classList.remove('feedmint-gs1-valid', 'feedmint-gs1-invalid', 'feedmint-gs1-empty');
+		if (!val) {
+			badge.classList.add('feedmint-gs1-empty');
+			badge.textContent = '—';
+		} else if (isValidGtin(val)) {
+			badge.classList.add('feedmint-gs1-valid');
+			badge.textContent = (window.feedmintAdmin && window.feedmintAdmin.strings.validGtin) || 'Valid';
+		} else {
+			badge.classList.add('feedmint-gs1-invalid');
+			badge.textContent = (window.feedmintAdmin && window.feedmintAdmin.strings.invalidGtin) || 'Invalid';
+		}
+	}
+
+	document.addEventListener('input', function (ev) {
+		if (ev.target && ev.target.classList && ev.target.classList.contains('feedmint-gtin-input')) {
+			updateGtinBadge(ev.target);
+		}
+	});
+
+	// Shared AJAX 5,595 Google Product Taxonomy autocomplete dropdown
+	var activeDropdown = null;
+	var taxTimer = null;
+
+	function closeTaxDropdown() {
+		if (activeDropdown && activeDropdown.parentNode) {
+			activeDropdown.parentNode.removeChild(activeDropdown);
+		}
+		activeDropdown = null;
+	}
+
+	function showTaxDropdown(input, items) {
+		closeTaxDropdown();
+		var rect = input.getBoundingClientRect();
+		var list = document.createElement('ul');
+		list.className = 'feedmint-tax-dropdown';
+		list.style.left = Math.max(8, rect.left + window.scrollX) + 'px';
+		list.style.top = (rect.bottom + window.scrollY + 2) + 'px';
+		list.style.width = Math.max(280, rect.width) + 'px';
+
+		if (!items || items.length === 0) {
+			var empty = document.createElement('li');
+			empty.className = 'feedmint-tax-empty';
+			empty.textContent = (window.feedmintAdmin && window.feedmintAdmin.strings.noTaxMatches) || 'No matches found.';
+			list.appendChild(empty);
+		} else {
+			items.forEach(function (item) {
+				var li = document.createElement('li');
+				li.textContent = item.label || item.path || '';
+				li.setAttribute('data-value', item.label || item.path || '');
+				li.addEventListener('mousedown', function (e) {
+					e.preventDefault();
+					input.value = item.label || item.path || '';
+					input.dispatchEvent(new Event('change', { bubbles: true }));
+					closeTaxDropdown();
+				});
+				list.appendChild(li);
+			});
+		}
+		document.body.appendChild(list);
+		activeDropdown = list;
+	}
+
+	document.addEventListener('input', function (ev) {
+		var input = ev.target;
+		if (!input || !input.getAttribute || input.getAttribute('data-feedmint-taxonomy-picker') !== '1' || !window.feedmintAdmin) {
+			return;
+		}
+		var q = String(input.value || '').trim();
+		if (taxTimer) clearTimeout(taxTimer);
+		if (q.length < 2) {
+			closeTaxDropdown();
+			return;
+		}
+		taxTimer = setTimeout(function () {
+			var url = window.feedmintAdmin.ajaxUrl + '?action=feedmint_search_taxonomy&nonce=' +
+				encodeURIComponent(window.feedmintAdmin.nonce) + '&q=' + encodeURIComponent(q) + '&limit=25';
+			fetch(url, { credentials: 'same-origin' })
+				.then(function (res) { return res.json(); })
+				.then(function (json) {
+					if (document.activeElement !== input) return;
+					if (json && json.success && json.data && Array.isArray(json.data.items)) {
+						showTaxDropdown(input, json.data.items);
+					}
+				})
+				.catch(function () {
+					closeTaxDropdown();
+				});
+		}, 180);
+	});
+
 	document.addEventListener('click', function (ev) {
+		if (activeDropdown && !activeDropdown.contains(ev.target) && (!ev.target.getAttribute || ev.target.getAttribute('data-feedmint-taxonomy-picker') !== '1')) {
+			closeTaxDropdown();
+		}
+
 		var copyBtn = ev.target.closest('[data-copy-target]');
 		if (copyBtn) {
 			var target = document.getElementById(copyBtn.getAttribute('data-copy-target'));
@@ -40,8 +156,153 @@
 				btn.classList.toggle('button-primary', active);
 				btn.classList.toggle('feedmint-btn-primary', active);
 			});
+			return;
+		}
+
+		var purgeBtn = ev.target.closest('[data-feedmint-purge-cache]');
+		if (purgeBtn && window.feedmintAdmin) {
+			var statusTarget = document.getElementById('feedmint-live-status') || document.getElementById('feedmint-cache-status');
+			purgeBtn.disabled = true;
+			var pb = new URLSearchParams();
+			pb.set('action', 'feedmint_purge_cache');
+			pb.set('nonce', window.feedmintAdmin.nonce);
+			fetch(window.feedmintAdmin.ajaxUrl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+				body: pb.toString()
+			})
+				.then(function (r) { return r.json(); })
+				.then(function (json) {
+					purgeBtn.disabled = false;
+					if (statusTarget) {
+						statusTarget.textContent = (json && json.data && json.data.message) || 'Cache purge completed.';
+					}
+				})
+				.catch(function () {
+					purgeBtn.disabled = false;
+					if (statusTarget) statusTarget.textContent = window.feedmintAdmin.strings.failed;
+				});
 		}
 	});
+
+	// Bulk Fixer: Fill Blank Rows on Page
+	var fillBtn = document.getElementById('fm-fill-blanks-btn');
+	if (fillBtn) {
+		fillBtn.addEventListener('click', function () {
+			var brandVal = (document.getElementById('fm-fill-brand') || {}).value || '';
+			var gcatVal = (document.getElementById('fm-fill-gcat') || {}).value || '';
+			var genderVal = (document.getElementById('fm-fill-gender') || {}).value || '';
+			var ageVal = (document.getElementById('fm-fill-age') || {}).value || '';
+
+			document.querySelectorAll('#feedmint-bulk-table tbody tr').forEach(function (tr) {
+				if (brandVal.trim()) {
+					var b = tr.querySelector('.feedmint-bulk-brand');
+					if (b && !String(b.value || '').trim()) b.value = brandVal.trim();
+				}
+				if (gcatVal.trim()) {
+					var g = tr.querySelector('.feedmint-bulk-gcat');
+					if (g && !String(g.value || '').trim()) g.value = gcatVal.trim();
+				}
+				if (genderVal) {
+					var gen = tr.querySelector('.feedmint-bulk-gender');
+					if (gen && !gen.value) gen.value = genderVal;
+				}
+				if (ageVal) {
+					var age = tr.querySelector('.feedmint-bulk-age');
+					if (age && !age.value) age.value = ageVal;
+				}
+			});
+		});
+	}
+
+	// Tab 1: 3-Product Rules Preview AJAX
+	var previewBtn = document.getElementById('feedmint-preview-rules-btn');
+	var previewBox = document.getElementById('feedmint-rules-preview-box');
+	if (previewBtn && previewBox && window.feedmintAdmin) {
+		previewBtn.addEventListener('click', function () {
+			var form = document.getElementById('feedmint-profile-form');
+			if (!form) return;
+			var fd = new FormData(form);
+			var body = new URLSearchParams();
+			body.set('action', 'feedmint_preview_rules');
+			body.set('nonce', window.feedmintAdmin.nonce);
+			fd.forEach(function (v, k) {
+				if (k === 'action' || k === 'feedmint_nonce') return;
+				if (k === 'rule_exclude_oos') body.set('exclude_out_of_stock', String(v));
+				else if (k === 'rule_exclude_missing_image') body.set('exclude_missing_image', String(v));
+				else body.set(k, String(v));
+			});
+			previewBtn.disabled = true;
+			fetch(window.feedmintAdmin.ajaxUrl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+				body: body.toString()
+			})
+				.then(function (r) { return r.json(); })
+				.then(function (json) {
+					previewBtn.disabled = false;
+					previewBox.hidden = false;
+					if (!json || !json.success || !json.data || !Array.isArray(json.data.items) || json.data.items.length === 0) {
+						previewBox.innerHTML = '<p>' + escapeText((window.feedmintAdmin && window.feedmintAdmin.strings.previewEmpty) || 'No products found.') + '</p>';
+						return;
+					}
+					var html = '<table class="widefat striped feedmint-table"><thead><tr>' +
+						'<th>SKU / ID</th><th>Before Title</th><th>After Title</th><th>Price</th><th>Auto Labels</th><th>Status</th></tr></thead><tbody>';
+					json.data.items.forEach(function (row) {
+						var labels = row.customLabels || {};
+						var labelStr = Object.keys(labels).map(function (k) { return k + '=' + labels[k]; }).join(', ');
+						var status = row.excluded
+							? '<span class="feedmint-badge feedmint-badge-critical">' + escapeText(row.excludeReason || 'Excluded') + '</span>'
+							: '<span class="feedmint-badge feedmint-trust-badge-pass">INCLUDED</span>';
+						html += '<tr><td><code>' + escapeText(row.id) + '</code></td>' +
+							'<td>' + escapeText(row.titleBefore) + '</td>' +
+							'<td><strong>' + escapeText(row.titleAfter) + '</strong></td>' +
+							'<td>' + escapeText(row.price) + '</td>' +
+							'<td>' + (labelStr ? '<code>' + escapeText(labelStr) + '</code>' : '—') + '</td>' +
+							'<td>' + status + '</td></tr>';
+					});
+					html += '</tbody></table>';
+					previewBox.innerHTML = html;
+				})
+				.catch(function () {
+					previewBtn.disabled = false;
+					previewBox.hidden = false;
+					previewBox.textContent = window.feedmintAdmin.strings.failed;
+				});
+		});
+	}
+
+	// Tab 4: 1-click Enable Variation JSON-LD Fixer
+	var quickFixBtn = document.getElementById('feedmint-quick-enable-fixer');
+	if (quickFixBtn && window.feedmintAdmin) {
+		quickFixBtn.addEventListener('click', function () {
+			var statusEl = document.getElementById('feedmint-live-status');
+			quickFixBtn.disabled = true;
+			var body = new URLSearchParams();
+			body.set('action', 'feedmint_quick_enable_fixer');
+			body.set('nonce', window.feedmintAdmin.nonce);
+			body.set('mode', quickFixBtn.getAttribute('data-mode') || 'both');
+			fetch(window.feedmintAdmin.ajaxUrl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+				body: body.toString()
+			})
+				.then(function (r) { return r.json(); })
+				.then(function (json) {
+					quickFixBtn.disabled = false;
+					if (statusEl) {
+						statusEl.textContent = (json && json.data && json.data.message) || 'Updated.';
+					}
+				})
+				.catch(function () {
+					quickFixBtn.disabled = false;
+					if (statusEl) statusEl.textContent = window.feedmintAdmin.strings.failed;
+				});
+		});
+	}
 
 	function renderDiffMarkup(f) {
 		var code = String(f.code || '');
@@ -68,6 +329,36 @@
 		return '<div class="feedmint-finding-msg">' + escapeText(msg) + '</div>';
 	}
 
+	function renderStoreTrustHtml(trust) {
+		if (!trust || !Array.isArray(trust.checks) || trust.checks.length === 0) {
+			return '';
+		}
+		var gradeRaw = String(trust.grade || 'unverifiable');
+		var grade = ['strong', 'needs-attention', 'high-risk', 'unverifiable'].indexOf(gradeRaw) !== -1 ? gradeRaw : 'unverifiable';
+		var labels = { strong: 'Strong', 'needs-attention': 'Needs Attention', 'high-risk': 'High Risk', unverifiable: 'Unverifiable' };
+		var html = '<div class="feedmint-card feedmint-trust-card" id="feedmint-store-trust">' +
+			'<div class="feedmint-trust-head"><div><h3>Store Trust &amp; GMC Misrepresentation Policy Check</h3>' +
+			'<p class="description">Passed ' + escapeText(trust.passed || 0) + ' of ' + escapeText(trust.total || trust.checks.length) +
+			' policy checks for ' + escapeText(trust.origin || '') + '.</p></div>' +
+			'<div class="feedmint-trust-score-box"><span class="feedmint-trust-score">' + escapeText(trust.score || 0) + '/100</span>' +
+			'<span class="feedmint-badge feedmint-trust-grade-' + grade + '">' + escapeText(labels[grade]) + '</span></div></div>' +
+			'<div class="feedmint-trust-grid">';
+		trust.checks.forEach(function (chk) {
+			var sRaw = String(chk.status || 'unverifiable');
+			var st = ['pass', 'warn', 'fail', 'unverifiable'].indexOf(sRaw) !== -1 ? sRaw : 'unverifiable';
+			var url = safeHttpUrl(chk.url);
+			html += '<div class="feedmint-trust-item feedmint-trust-status-' + st + '">' +
+				'<div class="feedmint-trust-item-head"><strong>' + escapeText(chk.label || '') + '</strong>' +
+				'<span class="feedmint-badge feedmint-trust-badge-' + st + '">' + escapeText(st.toUpperCase()) + '</span></div>' +
+				'<p class="feedmint-trust-msg">' + escapeText(chk.message || '') + '</p>' +
+				(chk.hint ? '<small class="feedmint-hint">' + escapeText(chk.hint) + '</small>' : '') +
+				(url ? '<div class="feedmint-trust-url"><a href="' + escapeText(url) + '" target="_blank" rel="noopener noreferrer">' + escapeText(url) + '</a></div>' : '') +
+				'</div>';
+		});
+		html += '</div></div>';
+		return html;
+	}
+
 	function renderCloudResults(container, data) {
 		if (!container || !data) {
 			return;
@@ -77,7 +368,8 @@
 		var score = s.score != null ? escapeText(s.score) + '/100' : '—';
 		var checked = s.checked != null ? s.checked : (pc.checked || 0);
 
-		var html = '<h3>Latest Live URL Check Results</h3>';
+		var html = renderStoreTrustHtml(data.storeTrust);
+		html += '<div class="feedmint-card"><h3>Latest Live URL Check Results (SKU Feed vs Live)</h3>';
 		html += '<div class="feedmint-metrics">' +
 			'<div class="feedmint-metric feedmint-metric-score"><span class="feedmint-metric-label">Live Readiness Score</span><strong>' + score + '</strong></div>' +
 			'<div class="feedmint-metric"><span class="feedmint-metric-label">SKUs Checked</span><strong>' + escapeText(checked) + '</strong></div>' +
@@ -120,6 +412,7 @@
 			});
 			html += '</tbody></table>';
 		}
+		html += '</div>';
 		container.innerHTML = html;
 	}
 

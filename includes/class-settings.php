@@ -18,6 +18,8 @@ class Settings {
 	const MAX_LOG_ENTRIES   = 20;
 	const VALID_SCHEDULES   = array( 'hourly', 'twicedaily', 'daily', 'manual' );
 	const VALID_CONDITIONS  = array( 'new', 'refurbished', 'used' );
+	const VALID_GENDERS     = array( 'male', 'female', 'unisex' );
+	const VALID_AGE_GROUPS  = array( 'newborn', 'infant', 'toddler', 'kids', 'adult' );
 
 	/**
 	 * Register any needed hooks (none currently required globally).
@@ -58,9 +60,15 @@ class Settings {
 			'default_brand'           => '',
 			'default_condition'       => 'new',
 			'default_google_category' => '',
+			'default_gender'          => '',
+			'default_age_group'       => '',
+			'default_shipping_rule'   => '',
 			'category_map'            => array(),
 			'mpn_fallback_sku'        => 'yes',
 			'exclude_out_of_stock'    => 'no',
+			'fix_variation_jsonld'    => 'no',
+			'dedupe_product_schema'   => 'no',
+			'auto_purge_cache'        => 'no',
 			'cloud_store_token'       => '',
 		);
 	}
@@ -114,9 +122,15 @@ class Settings {
 				'default_brand'           => '',
 				'default_condition'       => 'new',
 				'default_google_category' => '',
+				'default_gender'          => '',
+				'default_age_group'       => '',
+				'default_shipping_rule'   => '',
 				'category_map'            => array(),
 				'mpn_fallback_sku'        => 'yes',
 				'exclude_out_of_stock'    => 'no',
+				'fix_variation_jsonld'    => 'no',
+				'dedupe_product_schema'   => 'no',
+				'auto_purge_cache'        => 'no',
 				'cloud_store_token'       => '',
 			),
 			$saved
@@ -153,6 +167,32 @@ class Settings {
 
 		if ( array_key_exists( 'default_google_category', $input ) ) {
 			$next['default_google_category'] = sanitize_text_field( (string) $input['default_google_category'] );
+		}
+
+		if ( array_key_exists( 'default_gender', $input ) ) {
+			$gender                 = sanitize_key( (string) $input['default_gender'] );
+			$next['default_gender'] = in_array( $gender, self::VALID_GENDERS, true ) ? $gender : '';
+		}
+
+		if ( array_key_exists( 'default_age_group', $input ) ) {
+			$age_group                 = sanitize_key( (string) $input['default_age_group'] );
+			$next['default_age_group'] = in_array( $age_group, self::VALID_AGE_GROUPS, true ) ? $age_group : '';
+		}
+
+		if ( array_key_exists( 'default_shipping_rule', $input ) ) {
+			$next['default_shipping_rule'] = self::sanitize_shipping_rule( (string) $input['default_shipping_rule'] );
+		}
+
+		if ( array_key_exists( 'fix_variation_jsonld', $input ) ) {
+			$next['fix_variation_jsonld'] = ( 'yes' === $input['fix_variation_jsonld'] ) ? 'yes' : 'no';
+		}
+
+		if ( array_key_exists( 'dedupe_product_schema', $input ) ) {
+			$next['dedupe_product_schema'] = ( 'yes' === $input['dedupe_product_schema'] ) ? 'yes' : 'no';
+		}
+
+		if ( array_key_exists( 'auto_purge_cache', $input ) ) {
+			$next['auto_purge_cache'] = ( 'yes' === $input['auto_purge_cache'] ) ? 'yes' : 'no';
 		}
 
 		if ( array_key_exists( 'category_map', $input ) && is_array( $input['category_map'] ) ) {
@@ -320,21 +360,63 @@ class Settings {
 	}
 
 	/**
-	 * Load bundled offline Google Product Taxonomy strings.
+	 * Sanitize flat shipping rule string in format `CC:Service:Price [CURR]` (e.g. `US:Standard:4.99`).
+	 *
+	 * @param string $raw Raw rule input.
+	 * @return string Clean rule string or empty if invalid/empty.
+	 */
+	public static function sanitize_shipping_rule( $raw ) {
+		$trimmed = trim( sanitize_text_field( (string) $raw ) );
+		if ( '' === $trimmed ) {
+			return '';
+		}
+		$parts = array_map( 'trim', explode( ':', $trimmed, 3 ) );
+		if ( count( $parts ) < 3 ) {
+			return '';
+		}
+		$country = strtoupper( preg_replace( '/[^a-zA-Z]/', '', $parts[0] ) );
+		$service = substr( sanitize_text_field( $parts[1] ), 0, 80 );
+		if ( 2 !== strlen( $country ) || '' === $service ) {
+			return '';
+		}
+		if ( 1 !== preg_match( '/^(\d+(?:\.\d{1,2})?)(?:\s+([A-Za-z]{3}))?$/', $parts[2], $m ) ) {
+			return '';
+		}
+		$price = number_format( (float) $m[1], 2, '.', '' );
+		$curr  = isset( $m[2] ) && '' !== $m[2] ? ' ' . strtoupper( $m[2] ) : '';
+		return $country . ':' . $service . ':' . $price . $curr;
+	}
+
+	/**
+	 * Parse flat shipping rule string into structured array.
+	 *
+	 * @param string $rule     Sanitized rule string.
+	 * @param string $currency Fallback ISO-4217 currency.
+	 * @return array|null
+	 */
+	public static function parse_shipping_rule( $rule, $currency = 'USD' ) {
+		$clean = self::sanitize_shipping_rule( $rule );
+		if ( '' === $clean ) {
+			return null;
+		}
+		$parts = array_map( 'trim', explode( ':', $clean, 3 ) );
+		if ( 1 !== preg_match( '/^(\d+(?:\.\d{1,2})?)(?:\s+([A-Z]{3}))?$/', $parts[2], $m ) ) {
+			return null;
+		}
+		$curr = ! empty( $m[2] ) ? $m[2] : strtoupper( (string) $currency );
+		return array(
+			'country' => $parts[0],
+			'service' => $parts[1],
+			'price'   => number_format( (float) $m[1], 2, '.', '' ) . ' ' . $curr,
+		);
+	}
+
+	/**
+	 * Load bundled offline Google Product Taxonomy strings (delegates to Taxonomy loader).
 	 *
 	 * @return array
 	 */
 	public static function get_bundled_taxonomy() {
-		$path = FEEDMINT_PLUGIN_DIR . 'data/google-taxonomy.json';
-		if ( ! is_readable( $path ) ) {
-			return array();
-		}
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-		$raw = file_get_contents( $path );
-		if ( false === $raw ) {
-			return array();
-		}
-		$decoded = json_decode( $raw, true );
-		return is_array( $decoded ) ? $decoded : array();
+		return Taxonomy::get_paths( 250 );
 	}
 }

@@ -1,19 +1,19 @@
 .feedmint-wrap {
-	max-width: 1120px;
+	max-width: 1180px;
 }
 
 .feedmint-hero-bar {
 	background: #ffffff;
 	border: 1px solid #dcdcde;
 	border-left: 5px solid #0f7a53;
-	padding: 16px 20px;
-	margin: 14px 0 8px;
+	padding: 14px 20px;
+	margin: 14px 0 10px;
 }
 
 .feedmint-hero-bar h1 {
 	margin: 0;
 	padding: 0;
-	font-size: 22px;
+	font-size: 21px;
 	line-height: 1.3;
 	display: flex;
 	align-items: center;
@@ -31,14 +31,14 @@
 
 .feedmint-subtitle {
 	color: #50575e;
-	margin: 6px 0 0;
+	margin: 4px 0 0;
 }
 
 .feedmint-inline-banner {
 	background: #e2f3e8;
 	border-left: 4px solid #0f7a53;
 	padding: 10px 14px;
-	margin: 12px 0;
+	margin: 10px 0;
 }
 
 .feedmint-warn-banner {
@@ -47,7 +47,7 @@
 }
 
 .feedmint-tabs {
-	margin-top: 14px;
+	margin-top: 12px;
 }
 
 .feedmint-tabs .nav-tab-active {
@@ -56,14 +56,59 @@
 }
 
 .feedmint-tab-body {
-	margin-top: 16px;
+	margin-top: 14px;
+}
+
+.feedmint-onboarding-strip {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 10px;
+	margin-bottom: 14px;
+}
+
+.feedmint-step {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	padding: 10px 14px;
+}
+
+.feedmint-step.is-done {
+	border-left: 4px solid #0f7a53;
+	background: #f5fbf7;
+}
+
+.feedmint-step-num {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: #dcdcde;
+	color: #1d2327;
+	font-weight: 700;
+	font-size: 12px;
+	flex-shrink: 0;
+}
+
+.feedmint-step.is-done .feedmint-step-num {
+	background: #0f7a53;
+	color: #fff;
+}
+
+.feedmint-step small {
+	display: block;
+	color: #50575e;
 }
 
 .feedmint-card {
 	background: #fff;
 	border: 1px solid #dcdcde;
-	padding: 18px 20px;
-	margin-bottom: 16px;
+	padding: 16px 20px;
+	margin-bottom: 14px;
 }
 
 .feedmint-card-accent {
@@ -73,6 +118,108 @@
 .feedmint-card h2,
 .feedmint-card h3 {
 	margin-top: 0;
+}
+
+.feedmint-feed-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 16px;
+	flex-wrap: wrap;
+	margin-bottom: 12px;
+}
+
+.feedmint-profile-tabs {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+.feedmint-profile-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 10px;
+	border: 1px solid #c3c4c7;
+	background: #f6f7f7;
+	color: #1d2327;
+	text-decoration: none;
+	border-radius: 3px;
+	font-size: 12px;
+}
+
+.feedmint-profile-pill small {
+	background: #dcdcde;
+	padding: 1px 5px;
+	border-radius: 2px;
+	font-size: 10px;
+	font-weight: 700;
+}
+
+.feedmint-profile-pill.is-active {
+	border-color: #0f7a53;
+	background: #e2f3e8;
+	color: #073f29;
+	font-weight: 600;
+}
+
+.feedmint-profile-pill.is-active small {
+	background: #0f7a53;
+	color: #fff;
+}
+
+.feedmint-new-feed-form {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	align-items: center;
+}
+
+.feedmint-url-box {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	flex-wrap: wrap;
+	margin-bottom: 6px;
+}
+
+.feedmint-format-badge {
+	background: #f0f6f3;
+	border: 1px solid #b6d7c7;
+	color: #095738;
+	padding: 3px 8px;
+	border-radius: 3px;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.feedmint-grid-2 {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px 20px;
+	margin-bottom: 10px;
+}
+
+.feedmint-field-label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+
+.feedmint-inline-label {
+	font-weight: 600;
+	margin: 0 4px 0 10px;
+}
+
+.feedmint-check-line {
+	display: block;
+	margin-bottom: 4px;
+}
+
+.feedmint-preview-box {
+	margin-top: 12px;
+	border-top: 1px solid #dcdcde;
+	padding-top: 10px;
 }
 
 .feedmint-btn-primary {
@@ -88,16 +235,19 @@
 
 .feedmint-url {
 	display: inline-block;
-	padding: 5px 9px;
+	padding: 4px 9px;
 	background: #f6f7f7;
 	border: 1px solid #dcdcde;
 	word-break: break-all;
+	font-size: 12px;
+	max-width: 560px;
 }
 
 .feedmint-action-row {
 	display: flex;
 	gap: 8px;
 	flex-wrap: wrap;
+	align-items: center;
 	margin-top: 12px;
 }
 
@@ -109,13 +259,13 @@
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 	gap: 12px;
-	margin-bottom: 16px;
+	margin-bottom: 14px;
 }
 
 .feedmint-metric {
 	background: #fff;
 	border: 1px solid #dcdcde;
-	padding: 14px 16px;
+	padding: 12px 14px;
 }
 
 .feedmint-metric-score {
@@ -131,8 +281,8 @@
 }
 
 .feedmint-metric strong {
-	font-size: 24px;
-	line-height: 1.2;
+	font-size: 20px;
+	line-height: 1.25;
 }
 
 .feedmint-metric-critical {
@@ -147,20 +297,98 @@
 	border-left: 4px solid #2271b1;
 }
 
-.feedmint-filter-row {
-	margin-bottom: 12px;
+.feedmint-filter-row,
+.feedmint-bulk-filterbar,
+.feedmint-fill-toolbar {
 	display: flex;
-	gap: 6px;
+	gap: 8px;
+	flex-wrap: wrap;
+	align-items: center;
+	margin-bottom: 10px;
+}
+
+.feedmint-fill-toolbar {
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	padding: 8px 12px;
+	margin-bottom: 0;
+}
+
+.feedmint-bulk-count {
+	color: #50575e;
+	margin-left: auto;
+}
+
+.feedmint-table-scroll {
+	overflow-x: auto;
 }
 
 .feedmint-table {
-	margin-top: 10px;
+	margin-top: 8px;
 }
 
 .feedmint-table th,
 .feedmint-table td {
-	padding: 10px 10px;
+	padding: 8px 9px;
 	vertical-align: top;
+}
+
+.feedmint-bulk-table th,
+.feedmint-bulk-table td {
+	padding: 8px 6px;
+}
+
+.feedmint-bulk-table input[type="text"],
+.feedmint-bulk-table select {
+	max-width: 100%;
+	font-size: 12px;
+}
+
+.feedmint-bulk-table input[type="text"].small-text {
+	width: 90px;
+}
+
+.feedmint-bulk-table .feedmint-tax-input {
+	width: 195px;
+}
+
+.feedmint-gtin-cell {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.feedmint-gtin-input {
+	width: 118px !important;
+}
+
+.feedmint-gs1-badge {
+	display: inline-block;
+	padding: 2px 6px;
+	border-radius: 3px;
+	font-size: 11px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.feedmint-gs1-valid {
+	background: #e2f3e8;
+	color: #095738;
+}
+
+.feedmint-gs1-invalid {
+	background: #fbeaea;
+	color: #8a1f1f;
+}
+
+.feedmint-gs1-empty {
+	color: #787c82;
+}
+
+.feedmint-pagination {
+	margin-top: 12px;
+	display: flex;
+	gap: 4px;
 }
 
 .feedmint-badge {
@@ -172,19 +400,109 @@
 	white-space: nowrap;
 }
 
-.feedmint-badge-critical {
+.feedmint-badge-critical,
+.feedmint-trust-badge-fail,
+.feedmint-trust-grade-high-risk {
 	background: #fbeaea;
 	color: #8a1f1f;
 }
 
-.feedmint-badge-warning {
+.feedmint-badge-warning,
+.feedmint-trust-badge-warn,
+.feedmint-trust-grade-needs-attention {
 	background: #fff8e5;
 	color: #7c5800;
 }
 
-.feedmint-badge-unverifiable {
+.feedmint-badge-unverifiable,
+.feedmint-trust-badge-unverifiable,
+.feedmint-trust-grade-unverifiable {
 	background: #eef3f8;
 	color: #2c4a6b;
+}
+
+.feedmint-trust-badge-pass,
+.feedmint-trust-grade-strong {
+	background: #e2f3e8;
+	color: #095738;
+}
+
+.feedmint-trust-card {
+	border-top: 3px solid #0f7a53;
+}
+
+.feedmint-trust-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 16px;
+	margin-bottom: 12px;
+}
+
+.feedmint-trust-head h3,
+.feedmint-trust-head .description {
+	margin: 0;
+}
+
+.feedmint-trust-score-box {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-shrink: 0;
+}
+
+.feedmint-trust-score {
+	font-size: 24px;
+	font-weight: 700;
+	color: #1d2327;
+}
+
+.feedmint-trust-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+}
+
+.feedmint-trust-item {
+	border: 1px solid #dcdcde;
+	border-left-width: 4px;
+	padding: 10px 12px;
+	background: #fff;
+}
+
+.feedmint-trust-status-pass {
+	border-left-color: #0f7a53;
+}
+
+.feedmint-trust-status-warn {
+	border-left-color: #dba617;
+}
+
+.feedmint-trust-status-fail {
+	border-left-color: #d63638;
+}
+
+.feedmint-trust-status-unverifiable {
+	border-left-color: #2271b1;
+}
+
+.feedmint-trust-item-head {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	align-items: flex-start;
+	margin-bottom: 4px;
+}
+
+.feedmint-trust-msg {
+	margin: 4px 0;
+	font-size: 12px;
+}
+
+.feedmint-trust-url {
+	font-size: 11px;
+	word-break: break-all;
+	margin-top: 4px;
 }
 
 .feedmint-diff-pair {
@@ -226,11 +544,41 @@
 }
 
 .feedmint-live-status {
-	margin-left: 10px;
 	color: #50575e;
+	font-weight: 500;
 }
 
 .feedmint-support-links {
 	list-style: disc;
 	margin-left: 20px;
+}
+
+.feedmint-tax-dropdown {
+	position: absolute;
+	z-index: 100000;
+	margin: 0;
+	padding: 4px 0;
+	list-style: none;
+	background: #fff;
+	border: 1px solid #8c8f94;
+	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+	max-height: 260px;
+	overflow-y: auto;
+}
+
+.feedmint-tax-dropdown li {
+	padding: 6px 10px;
+	cursor: pointer;
+	font-size: 12px;
+	line-height: 1.35;
+}
+
+.feedmint-tax-dropdown li:hover {
+	background: #e2f3e8;
+	color: #073f29;
+}
+
+.feedmint-tax-empty {
+	color: #646970;
+	cursor: default !important;
 }

@@ -303,6 +303,34 @@ class Local_Auditor {
 			);
 		}
 
+		if ( '' !== $gcat && Taxonomy::is_apparel_category( $gcat ) ) {
+			$missing_apparel = array();
+			if ( '' === trim( (string) ( isset( $item['gender'] ) ? $item['gender'] : '' ) ) ) {
+				$missing_apparel[] = 'gender';
+			}
+			if ( '' === trim( (string) ( isset( $item['age_group'] ) ? $item['age_group'] : '' ) ) ) {
+				$missing_apparel[] = 'age_group';
+			}
+			if ( '' === trim( (string) ( isset( $item['color'] ) ? $item['color'] : '' ) ) ) {
+				$missing_apparel[] = 'color';
+			}
+			if ( '' === trim( (string) ( isset( $item['size'] ) ? $item['size'] : '' ) ) ) {
+				$missing_apparel[] = 'size';
+			}
+			if ( ! empty( $missing_apparel ) ) {
+				$findings[] = array(
+					'severity' => 'warning',
+					'code'     => 'APPAREL_MISSING_REQUIRED_ATTR',
+					'message'  => sprintf(
+						/* translators: %s: comma-separated missing apparel attribute names */
+						__( 'Apparel product is missing recommended GMC attribute(s): %s.', 'feedmint-for-woocommerce' ),
+						implode( ', ', $missing_apparel )
+					),
+					'hint'     => __( 'Fill Gender, Age Group, Color, and Size in Bulk Fixer or the product editor to prevent Apparel disapprovals.', 'feedmint-for-woocommerce' ),
+				);
+			}
+		}
+
 		return $findings;
 	}
 
