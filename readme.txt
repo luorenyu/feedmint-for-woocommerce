@@ -1,5 +1,5 @@
 === FeedMint for WooCommerce ===
-Contributors: feedmint
+Contributors: xianyuhouse
 Tags: woocommerce, google-shopping, product-feed, gtin, merchant-center
 Requires at least: 6.2
 Tested up to: 7.2
