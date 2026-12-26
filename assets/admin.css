@@ -1,0 +1,136 @@
+.feedmint-wrap {
+	max-width: 1120px;
+}
+
+.feedmint-subtitle {
+	color: #50575e;
+	margin-top: 4px;
+}
+
+.feedmint-inline-banner {
+	background: #edf7ed;
+	border-left: 4px solid #1e7e34;
+	padding: 10px 14px;
+	margin: 12px 0;
+}
+
+.feedmint-warn-banner {
+	background: #fff8e5;
+	border-left-color: #dba617;
+}
+
+.feedmint-tabs {
+	margin-top: 14px;
+}
+
+.feedmint-tab-body {
+	margin-top: 16px;
+}
+
+.feedmint-card {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	padding: 18px 20px;
+	margin-bottom: 16px;
+}
+
+.feedmint-url {
+	display: inline-block;
+	padding: 4px 8px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	word-break: break-all;
+}
+
+.feedmint-action-row {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+	margin-top: 12px;
+}
+
+.feedmint-inline-form {
+	display: inline-block;
+}
+
+.feedmint-metrics {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.feedmint-metric {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	padding: 14px 16px;
+}
+
+.feedmint-metric-label {
+	display: block;
+	color: #50575e;
+	font-size: 12px;
+	margin-bottom: 4px;
+}
+
+.feedmint-metric strong {
+	font-size: 24px;
+	line-height: 1.2;
+}
+
+.feedmint-metric-critical {
+	border-left: 4px solid #d63638;
+}
+
+.feedmint-metric-warning {
+	border-left: 4px solid #dba617;
+}
+
+.feedmint-filter-row {
+	margin-bottom: 12px;
+	display: flex;
+	gap: 6px;
+}
+
+.feedmint-table {
+	margin-top: 10px;
+}
+
+.feedmint-badge {
+	display: inline-block;
+	padding: 2px 7px;
+	border-radius: 3px;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.feedmint-badge-critical {
+	background: #fbeaea;
+	color: #8a1f1f;
+}
+
+.feedmint-badge-warning {
+	background: #fff8e5;
+	color: #7c5800;
+}
+
+.feedmint-badge-unverifiable {
+	background: #eef3f8;
+	color: #2c4a6b;
+}
+
+.feedmint-consent {
+	background: #f6f7f7;
+	border-left: 4px solid #2271b1;
+	padding: 10px 14px;
+}
+
+.feedmint-live-status {
+	margin-left: 10px;
+	color: #50575e;
+}
+
+.feedmint-support-links {
+	list-style: disc;
+	margin-left: 20px;
+}
