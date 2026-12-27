@@ -3,7 +3,7 @@
  * Plugin Name:       FeedMint for WooCommerce
  * Plugin URI:        https://github.com/luorenyu/feedmint-for-woocommerce
  * Description:       Boringly reliable Google Shopping RSS 2.0 XML feeds for WooCommerce with HPOS support, Action Scheduler atomic builds, GS1 GTIN validation, and local pre-flight auditing. Optional opt-in cloud live price-mismatch check.
- * Version:           1.2.0
+ * Version:           1.2.1
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * WC requires at least: 8.0
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FEEDMINT_VERSION', '1.2.0' );
+define( 'FEEDMINT_VERSION', '1.2.1' );
 define( 'FEEDMINT_PLUGIN_FILE', __FILE__ );
 define( 'FEEDMINT_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'FEEDMINT_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

@@ -89,10 +89,20 @@ class Admin {
 					'polling'      => __( 'Audit running in cloud batches. Checking status...', 'feedmint-for-woocommerce' ),
 					'copied'       => __( 'Copied to clipboard.', 'feedmint-for-woocommerce' ),
 					'failed'       => __( 'Request failed.', 'feedmint-for-woocommerce' ),
-					'validGtin'    => __( 'Valid', 'feedmint-for-woocommerce' ),
-					'invalidGtin'  => __( 'Invalid', 'feedmint-for-woocommerce' ),
-					'noTaxMatches' => __( 'No taxonomy matches found.', 'feedmint-for-woocommerce' ),
-					'previewEmpty' => __( 'No published products found to preview.', 'feedmint-for-woocommerce' ),
+					'validGtin'               => __( 'Valid', 'feedmint-for-woocommerce' ),
+					'invalidGtin'             => __( 'Invalid', 'feedmint-for-woocommerce' ),
+					'noTaxMatches'            => __( 'No taxonomy matches found.', 'feedmint-for-woocommerce' ),
+					'previewEmpty'            => __( 'No published products found to preview.', 'feedmint-for-woocommerce' ),
+					'purgingCache'            => __( 'Step 1/2: Purging store page cache...', 'feedmint-for-woocommerce' ),
+					'purgeFailed'             => __( 'Cache purge failed. Live re-check was not started.', 'feedmint-for-woocommerce' ),
+					'purgeStartingCheck'      => __( 'Step 2/2: Cache purge finished. Starting live 20-SKU re-check...', 'feedmint-for-woocommerce' ),
+					'recheckAfterPurgeFailed' => __( 'Cache purged, but live re-check failed:', 'feedmint-for-woocommerce' ),
+					'recheckCompleted'        => __( 'Cache purged and live re-check completed.', 'feedmint-for-woocommerce' ),
+					'completed'               => __( 'Completed.', 'feedmint-for-woocommerce' ),
+					'showToken'               => __( 'Show', 'feedmint-for-woocommerce' ),
+					'hideToken'               => __( 'Hide', 'feedmint-for-woocommerce' ),
+					'showTokenAria'           => __( 'Show store-scoped token', 'feedmint-for-woocommerce' ),
+					'hideTokenAria'           => __( 'Hide store-scoped token', 'feedmint-for-woocommerce' ),
 				),
 			)
 		);
@@ -709,28 +719,50 @@ class Admin {
 					<label class="feedmint-check-line"><input type="checkbox" name="fix_all_caps" value="yes" <?php checked( 'yes', $topt['fix_all_caps'] ); ?> /> <?php esc_html_e( 'Convert ALL CAPS titles to Title Case', 'feedmint-for-woocommerce' ); ?></label>
 				</div>
 				<div>
-					<label class="feedmint-field-label"><?php esc_html_e( 'Price Tier Auto Label', 'feedmint-for-woocommerce' ); ?></label>
-					<select name="price_tier_slot">
-						<?php foreach ( $slots as $sv => $sl ) : ?>
-							<option value="<?php echo esc_attr( $sv ); ?>" <?php selected( $albl['price_tier_slot'], $sv ); ?>><?php echo esc_html( $sl ); ?></option>
-						<?php endforeach; ?>
-					</select>
-					<input type="number" step="0.01" class="small-text" name="high_ticket_min" value="<?php echo esc_attr( (string) $albl['high_ticket_min'] ); ?>" title="<?php esc_attr_e( 'High-ticket min', 'feedmint-for-woocommerce' ); ?>" />
-					<input type="number" step="0.01" class="small-text" name="mid_tier_min" value="<?php echo esc_attr( (string) $albl['mid_tier_min'] ); ?>" title="<?php esc_attr_e( 'Mid-tier min', 'feedmint-for-woocommerce' ); ?>" />
+					<span class="feedmint-field-label"><?php esc_html_e( 'Price Tier Auto Label', 'feedmint-for-woocommerce' ); ?></span>
+					<div class="feedmint-subfields-row">
+						<div class="feedmint-subfield">
+							<label class="feedmint-sub-label" for="fm_price_tier_slot"><?php esc_html_e( 'Label Slot', 'feedmint-for-woocommerce' ); ?></label>
+							<select id="fm_price_tier_slot" name="price_tier_slot">
+								<?php foreach ( $slots as $sv => $sl ) : ?>
+									<option value="<?php echo esc_attr( $sv ); ?>" <?php selected( $albl['price_tier_slot'], $sv ); ?>><?php echo esc_html( $sl ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</div>
+						<div class="feedmint-subfield">
+							<label class="feedmint-sub-label" for="fm_high_ticket_min"><?php esc_html_e( 'High-Ticket Min', 'feedmint-for-woocommerce' ); ?></label>
+							<input id="fm_high_ticket_min" type="number" step="0.01" class="small-text" name="high_ticket_min" value="<?php echo esc_attr( (string) $albl['high_ticket_min'] ); ?>" />
+						</div>
+						<div class="feedmint-subfield">
+							<label class="feedmint-sub-label" for="fm_mid_tier_min"><?php esc_html_e( 'Mid-Tier Min', 'feedmint-for-woocommerce' ); ?></label>
+							<input id="fm_mid_tier_min" type="number" step="0.01" class="small-text" name="mid_tier_min" value="<?php echo esc_attr( (string) $albl['mid_tier_min'] ); ?>" />
+						</div>
+					</div>
 				</div>
 				<div>
-					<label class="feedmint-field-label"><?php esc_html_e( 'On-Sale & Low-Stock Auto Labels', 'feedmint-for-woocommerce' ); ?></label>
-					<select name="on_sale_slot">
-						<?php foreach ( $slots as $sv => $sl ) : ?>
-							<option value="<?php echo esc_attr( $sv ); ?>" <?php selected( $albl['on_sale_slot'], $sv ); ?>><?php echo esc_html( $sl ); ?></option>
-						<?php endforeach; ?>
-					</select>
-					<select name="low_stock_slot">
-						<?php foreach ( $slots as $sv => $sl ) : ?>
-							<option value="<?php echo esc_attr( $sv ); ?>" <?php selected( $albl['low_stock_slot'], $sv ); ?>><?php echo esc_html( $sl ); ?></option>
-						<?php endforeach; ?>
-					</select>
-					<input type="number" min="0" class="small-text" name="low_stock_threshold" value="<?php echo esc_attr( (string) $albl['low_stock_threshold'] ); ?>" title="<?php esc_attr_e( 'Low-stock threshold', 'feedmint-for-woocommerce' ); ?>" />
+					<span class="feedmint-field-label"><?php esc_html_e( 'On-Sale & Low-Stock Auto Labels', 'feedmint-for-woocommerce' ); ?></span>
+					<div class="feedmint-subfields-row">
+						<div class="feedmint-subfield">
+							<label class="feedmint-sub-label" for="fm_on_sale_slot"><?php esc_html_e( 'On-Sale Slot', 'feedmint-for-woocommerce' ); ?></label>
+							<select id="fm_on_sale_slot" name="on_sale_slot">
+								<?php foreach ( $slots as $sv => $sl ) : ?>
+									<option value="<?php echo esc_attr( $sv ); ?>" <?php selected( $albl['on_sale_slot'], $sv ); ?>><?php echo esc_html( $sl ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</div>
+						<div class="feedmint-subfield">
+							<label class="feedmint-sub-label" for="fm_low_stock_slot"><?php esc_html_e( 'Low-Stock Slot', 'feedmint-for-woocommerce' ); ?></label>
+							<select id="fm_low_stock_slot" name="low_stock_slot">
+								<?php foreach ( $slots as $sv => $sl ) : ?>
+									<option value="<?php echo esc_attr( $sv ); ?>" <?php selected( $albl['low_stock_slot'], $sv ); ?>><?php echo esc_html( $sl ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</div>
+						<div class="feedmint-subfield">
+							<label class="feedmint-sub-label" for="fm_low_stock_threshold"><?php esc_html_e( 'Low-Stock Threshold', 'feedmint-for-woocommerce' ); ?></label>
+							<input id="fm_low_stock_threshold" type="number" min="0" class="small-text" name="low_stock_threshold" value="<?php echo esc_attr( (string) $albl['low_stock_threshold'] ); ?>" />
+						</div>
+					</div>
 				</div>
 			</div>
 
@@ -877,7 +909,13 @@ class Admin {
 		?>
 		<div class="feedmint-metrics">
 			<div class="feedmint-metric feedmint-metric-score">
-				<span class="feedmint-metric-label" title="<?php esc_attr_e( 'Clean SKU = 1.0, Warning-only SKU = 0.7, Critical SKU = 0.0. Score = round(sum / checked * 100).', 'feedmint-for-woocommerce' ); ?>"><?php esc_html_e( 'GMC Readiness Score', 'feedmint-for-woocommerce' ); ?> (?)</span>
+				<?php $score_formula_tip = __( 'Clean SKU = 1.0, Warning-only SKU = 0.7, Critical SKU = 0.0. Score = round(sum / checked * 100).', 'feedmint-for-woocommerce' ); ?>
+				<span class="feedmint-metric-label feedmint-metric-label-with-tip">
+					<span><?php esc_html_e( 'GMC Readiness Score', 'feedmint-for-woocommerce' ); ?></span>
+					<span class="feedmint-info-tip" tabindex="0" role="img" title="<?php echo esc_attr( $score_formula_tip ); ?>" aria-label="<?php echo esc_attr( $score_formula_tip ); ?>">
+						<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+					</span>
+				</span>
 				<strong><?php echo esc_html( (string) $report['score'] ); ?>/100</strong>
 			</div>
 			<div class="feedmint-metric">
@@ -939,11 +977,13 @@ class Admin {
 								<td><?php echo esc_html( $issue['item_id'] ); ?><br /><small><?php echo esc_html( $issue['title'] ); ?></small></td>
 								<td><code><?php echo esc_html( $issue['code'] ); ?></code></td>
 								<td><?php echo esc_html( $issue['message'] ); ?><br /><small><?php echo esc_html( $issue['hint'] ); ?></small></td>
-								<td>
-									<?php if ( $edit_link ) : ?>
-										<a href="<?php echo esc_url( $edit_link ); ?>" class="button button-small"><?php esc_html_e( 'Edit', 'feedmint-for-woocommerce' ); ?></a>
-									<?php endif; ?>
-									<a href="<?php echo esc_url( self::tab_url( 'bulk', '', array( 'fm_filter' => $bulk_flt ) ) ); ?>" class="button button-small"><?php esc_html_e( 'Bulk Fix', 'feedmint-for-woocommerce' ); ?></a>
+								<td class="feedmint-col-actions">
+									<div class="feedmint-row-actions">
+										<?php if ( $edit_link ) : ?>
+											<a href="<?php echo esc_url( $edit_link ); ?>" class="button button-small"><?php esc_html_e( 'Edit', 'feedmint-for-woocommerce' ); ?></a>
+										<?php endif; ?>
+										<a href="<?php echo esc_url( self::tab_url( 'bulk', '', array( 'fm_filter' => $bulk_flt ) ) ); ?>" class="button button-small"><?php esc_html_e( 'Bulk Fix', 'feedmint-for-woocommerce' ); ?></a>
+									</div>
 								</td>
 							</tr>
 						<?php endforeach; ?>
@@ -977,7 +1017,7 @@ class Admin {
 			<div class="feedmint-action-row">
 				<button type="button" class="button button-primary feedmint-btn-primary" id="feedmint-run-live-check"><?php esc_html_e( 'Run Free 20-SKU Live Check', 'feedmint-for-woocommerce' ); ?></button>
 				<button type="button" class="button" id="feedmint-quick-enable-fixer" data-mode="both"><?php esc_html_e( 'Enable Variation JSON-LD Fixer', 'feedmint-for-woocommerce' ); ?></button>
-				<button type="button" class="button" data-feedmint-purge-cache="1"><?php esc_html_e( 'Purge Cache & Re-Check', 'feedmint-for-woocommerce' ); ?></button>
+				<button type="button" class="button" id="feedmint-purge-and-recheck" data-feedmint-purge-cache="1" data-feedmint-recheck="1"><?php esc_html_e( 'Purge Cache & Re-Check', 'feedmint-for-woocommerce' ); ?></button>
 				<span id="feedmint-live-status" class="feedmint-live-status"></span>
 			</div>
 		</div>
@@ -1117,7 +1157,10 @@ class Admin {
 					<tr>
 						<th scope="row"><label for="fm_store_token"><?php esc_html_e( 'Store-Scoped Token (Optional)', 'feedmint-for-woocommerce' ); ?></label></th>
 						<td>
-							<input id="fm_store_token" type="password" class="regular-text" name="cloud_store_token" value="<?php echo esc_attr( $settings['cloud_store_token'] ); ?>" autocomplete="off" placeholder="fm_st_..." />
+							<div class="feedmint-password-wrap">
+								<input id="fm_store_token" type="password" class="regular-text" name="cloud_store_token" value="<?php echo esc_attr( $settings['cloud_store_token'] ); ?>" autocomplete="off" placeholder="fm_st_..." />
+								<button type="button" class="button feedmint-toggle-secret" id="feedmint-toggle-store-token" data-toggle-password="fm_store_token" aria-pressed="false" aria-controls="fm_store_token" aria-label="<?php esc_attr_e( 'Show store-scoped token', 'feedmint-for-woocommerce' ); ?>"><?php esc_html_e( 'Show', 'feedmint-for-woocommerce' ); ?></button>
+							</div>
 							<p class="description"><?php esc_html_e( 'Least-privilege token minted per store in https://feedmint.xianyuhouse.site/dashboard.html. Never paste an Agency master Creem key into a client site.', 'feedmint-for-woocommerce' ); ?></p>
 						</td>
 					</tr>
@@ -1200,7 +1243,16 @@ class Admin {
 				</div>
 				<div class="feedmint-metric">
 					<span class="feedmint-metric-label"><?php esc_html_e( 'Currency Plugins', 'feedmint-for-woocommerce' ); ?></span>
-					<strong><?php echo esc_html( ! empty( $env['currency_plugins'] ) ? implode( ', ', $env['currency_plugins'] ) : $env['base_currency'] ); ?></strong>
+					<?php
+					$currency_plugins_label = ! empty( $env['currency_plugins'] )
+						? implode( ', ', $env['currency_plugins'] )
+						: sprintf(
+							/* translators: %s: store base ISO-4217 currency code */
+							__( 'None (Base: %s)', 'feedmint-for-woocommerce' ),
+							$env['base_currency']
+						);
+					?>
+					<strong><?php echo esc_html( $currency_plugins_label ); ?></strong>
 				</div>
 				<div class="feedmint-metric">
 					<span class="feedmint-metric-label"><?php esc_html_e( 'Cache Plugins', 'feedmint-for-woocommerce' ); ?></span>

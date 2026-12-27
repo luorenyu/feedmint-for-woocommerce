@@ -7,7 +7,7 @@ Lightweight, HPOS-native **multi-feed product catalogs** (**Google Shopping XML*
 - **Support Email:** xianyuhouse@gmail.com
 - **License:** GPL-2.0-or-later
 
-## Features (100% Free Local Plugin — v1.2.0)
+## Features (100% Free Local Plugin — v1.2.1)
 
 - **Full official Google Product Taxonomy (5,595 entries):** bundled offline `taxonomy-with-ids.en-US.txt` with fast AJAX search by ID or path keyword.
 - **Full Apparel & EU attributes:** `g:gender`, `g:age_group`, `g:material`, `g:pattern`, `g:unit_pricing_measure`, `g:unit_pricing_base_measure`, `g:product_type`, `g:custom_label_0`..`4`, `g:multipack`, `g:is_bundle`, and optional flat `<g:shipping>` rules.

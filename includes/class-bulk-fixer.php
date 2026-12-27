@@ -353,7 +353,7 @@ class Bulk_Fixer {
 								<th><?php esc_html_e( 'Google Taxonomy', 'feedmint-for-woocommerce' ); ?></th>
 								<th><?php esc_html_e( 'Gender', 'feedmint-for-woocommerce' ); ?></th>
 								<th><?php esc_html_e( 'Age Group', 'feedmint-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'Excl.', 'feedmint-for-woocommerce' ); ?></th>
+								<th class="feedmint-col-excl"><?php esc_html_e( 'Excl.', 'feedmint-for-woocommerce' ); ?></th>
 							</tr>
 						</thead>
 						<tbody>
@@ -400,7 +400,7 @@ class Bulk_Fixer {
 										<input type="text" class="small-text feedmint-bulk-brand" name="rows[<?php echo esc_attr( (string) $rid ); ?>][brand]" value="<?php echo esc_attr( $row['brand'] ); ?>" placeholder="<?php echo esc_attr( $row['effective_brand'] ); ?>" />
 									</td>
 									<td>
-										<input type="text" class="small-text" name="rows[<?php echo esc_attr( (string) $rid ); ?>][mpn]" value="<?php echo esc_attr( $row['mpn'] ); ?>" />
+										<input type="text" class="small-text feedmint-bulk-mpn" name="rows[<?php echo esc_attr( (string) $rid ); ?>][mpn]" value="<?php echo esc_attr( $row['mpn'] ); ?>" />
 									</td>
 									<td>
 										<input type="text" class="regular-text feedmint-tax-input feedmint-bulk-gcat" data-feedmint-taxonomy-picker="1" autocomplete="off" name="rows[<?php echo esc_attr( (string) $rid ); ?>][google_category]" value="<?php echo esc_attr( $row['google_category'] ); ?>" placeholder="<?php echo esc_attr( $row['effective_gcat'] ); ?>" />
@@ -423,7 +423,7 @@ class Bulk_Fixer {
 											<option value="adult" <?php selected( $row['age_group'], 'adult' ); ?>><?php esc_html_e( 'Adult', 'feedmint-for-woocommerce' ); ?></option>
 										</select>
 									</td>
-									<td>
+									<td class="feedmint-col-excl">
 										<input type="checkbox" name="rows[<?php echo esc_attr( (string) $rid ); ?>][exclude]" value="1" <?php checked( $row['is_excluded'] ); ?> aria-label="<?php esc_attr_e( 'Exclude product', 'feedmint-for-woocommerce' ); ?>" />
 									</td>
 								</tr>

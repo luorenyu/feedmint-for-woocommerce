@@ -159,10 +159,35 @@
 			return;
 		}
 
+		var toggleBtn = ev.target.closest('[data-toggle-password]');
+		if (toggleBtn) {
+			var fieldId = toggleBtn.getAttribute('data-toggle-password');
+			var field = fieldId ? document.getElementById(fieldId) : null;
+			if (field) {
+				var reveal = field.getAttribute('type') === 'password';
+				var strings = (window.feedmintAdmin && window.feedmintAdmin.strings) || {};
+				field.setAttribute('type', reveal ? 'text' : 'password');
+				toggleBtn.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+				toggleBtn.textContent = reveal ? (strings.hideToken || 'Hide') : (strings.showToken || 'Show');
+				toggleBtn.setAttribute('aria-label', reveal ? (strings.hideTokenAria || 'Hide store-scoped token') : (strings.showTokenAria || 'Show store-scoped token'));
+			}
+			return;
+		}
+
 		var purgeBtn = ev.target.closest('[data-feedmint-purge-cache]');
 		if (purgeBtn && window.feedmintAdmin) {
-			var statusTarget = document.getElementById('feedmint-live-status') || document.getElementById('feedmint-cache-status');
-			purgeBtn.disabled = true;
+			var shouldRecheck = purgeBtn.getAttribute('data-feedmint-recheck') === '1';
+			var strings = window.feedmintAdmin.strings || {};
+			var statusTarget = shouldRecheck
+				? document.getElementById('feedmint-live-status')
+				: (document.getElementById('feedmint-cache-status') || document.getElementById('feedmint-live-status'));
+			var resultsEl = document.getElementById('feedmint-cloud-results');
+			if (shouldRecheck) {
+				setLiveCheckButtonsDisabled(true);
+				if (statusTarget) statusTarget.textContent = strings.purgingCache || 'Step 1/2: Purging store page cache...';
+			} else {
+				purgeBtn.disabled = true;
+			}
 			var pb = new URLSearchParams();
 			pb.set('action', 'feedmint_purge_cache');
 			pb.set('nonce', window.feedmintAdmin.nonce);
@@ -172,16 +197,57 @@
 				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
 				body: pb.toString()
 			})
-				.then(function (r) { return r.json(); })
-				.then(function (json) {
-					purgeBtn.disabled = false;
-					if (statusTarget) {
-						statusTarget.textContent = (json && json.data && json.data.message) || 'Cache purge completed.';
+				.then(function (r) {
+					return r.json().then(function (json) {
+						return { ok: r.ok, json: json };
+					}).catch(function () {
+						return { ok: false, json: null };
+					});
+				})
+				.then(function (res) {
+					var json = res.json;
+					var purgeMsg = json && json.data && json.data.message ? String(json.data.message) : '';
+					if (!res.ok || !json || !json.success) {
+						if (shouldRecheck) {
+							setLiveCheckButtonsDisabled(false);
+							if (statusTarget) {
+								statusTarget.textContent = purgeMsg || strings.purgeFailed || 'Cache purge failed. Live re-check was not started.';
+							}
+						} else {
+							purgeBtn.disabled = false;
+							if (statusTarget) statusTarget.textContent = purgeMsg || strings.failed || 'Request failed.';
+						}
+						return;
+					}
+					if (shouldRecheck) {
+						if (statusTarget) {
+							statusTarget.textContent = purgeMsg
+								? 'Step 2/2: ' + purgeMsg + ' Starting live 20-SKU re-check...'
+								: (strings.purgeStartingCheck || 'Step 2/2: Cache purge finished. Starting live 20-SKU re-check...');
+						}
+						runLiveCheck(statusTarget, resultsEl, {
+							stepPrefix: 'Step 2/2: ',
+							completedText: strings.recheckCompleted || 'Cache purged and live re-check completed.',
+							failedPrefix: strings.recheckAfterPurgeFailed || 'Cache purged, but live re-check failed:',
+							onDone: function () {
+								setLiveCheckButtonsDisabled(false);
+							}
+						});
+					} else {
+						purgeBtn.disabled = false;
+						if (statusTarget) {
+							statusTarget.textContent = purgeMsg || 'Cache purge completed.';
+						}
 					}
 				})
 				.catch(function () {
-					purgeBtn.disabled = false;
-					if (statusTarget) statusTarget.textContent = window.feedmintAdmin.strings.failed;
+					if (shouldRecheck) {
+						setLiveCheckButtonsDisabled(false);
+						if (statusTarget) statusTarget.textContent = strings.purgeFailed || 'Cache purge failed. Live re-check was not started.';
+					} else {
+						purgeBtn.disabled = false;
+						if (statusTarget) statusTarget.textContent = strings.failed || 'Request failed.';
+					}
 				});
 		}
 	});
@@ -249,7 +315,7 @@
 						return;
 					}
 					var html = '<table class="widefat striped feedmint-table"><thead><tr>' +
-						'<th>SKU / ID</th><th>Before Title</th><th>After Title</th><th>Price</th><th>Auto Labels</th><th>Status</th></tr></thead><tbody>';
+						'<th>SKU / ID</th><th>Before Title</th><th>After Title</th><th class="feedmint-col-price">Price</th><th>Auto Labels</th><th>Status</th></tr></thead><tbody>';
 					json.data.items.forEach(function (row) {
 						var labels = row.customLabels || {};
 						var labelStr = Object.keys(labels).map(function (k) { return k + '=' + labels[k]; }).join(', ');
@@ -259,7 +325,7 @@
 						html += '<tr><td><code>' + escapeText(row.id) + '</code></td>' +
 							'<td>' + escapeText(row.titleBefore) + '</td>' +
 							'<td><strong>' + escapeText(row.titleAfter) + '</strong></td>' +
-							'<td>' + escapeText(row.price) + '</td>' +
+							'<td class="feedmint-col-price">' + escapeText(row.price) + '</td>' +
 							'<td>' + (labelStr ? '<code>' + escapeText(labelStr) + '</code>' : '—') + '</td>' +
 							'<td>' + status + '</td></tr>';
 					});
@@ -416,7 +482,19 @@
 		container.innerHTML = html;
 	}
 
-	function pollRun(runId, statusEl, resultsEl) {
+	function setLiveCheckButtonsDisabled(disabled) {
+		var runEl = document.getElementById('feedmint-run-live-check');
+		var recheckEl = document.getElementById('feedmint-purge-and-recheck');
+		if (runEl) runEl.disabled = disabled;
+		if (recheckEl) recheckEl.disabled = disabled;
+	}
+
+	function pollRun(runId, statusEl, resultsEl, options) {
+		var opts = options || {};
+		var strings = (window.feedmintAdmin && window.feedmintAdmin.strings) || {};
+		var prefix = opts.stepPrefix || '';
+		var done = typeof opts.onDone === 'function' ? opts.onDone : function () {};
+
 		var body = new URLSearchParams();
 		body.set('action', 'feedmint_poll_live_check');
 		body.set('nonce', window.feedmintAdmin.nonce);
@@ -428,31 +506,105 @@
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
 			body: body.toString()
 		})
-			.then(function (res) { return res.json(); })
-			.then(function (json) {
-				if (!json || !json.success) {
-					statusEl.textContent = (json && json.data && json.data.message) || window.feedmintAdmin.strings.failed;
+			.then(function (res) {
+				return res.json().then(function (json) {
+					return { ok: res.ok, json: json };
+				}).catch(function () {
+					return { ok: false, json: null };
+				});
+			})
+			.then(function (res) {
+				var json = res.json;
+				if (!res.ok || !json || !json.success) {
+					var errMsg = (json && json.data && json.data.message) || strings.failed || 'Request failed.';
+					if (statusEl) statusEl.textContent = (opts.failedPrefix ? opts.failedPrefix + ' ' : '') + errMsg;
+					done();
 					return;
 				}
 				var d = json.data;
 				if (d.status === 'completed') {
-					statusEl.textContent = 'Completed.';
+					if (statusEl) statusEl.textContent = opts.completedText || strings.completed || 'Completed.';
 					renderCloudResults(resultsEl, d);
+					done();
 				} else if (d.status === 'failed') {
-					statusEl.textContent = d.error || window.feedmintAdmin.strings.failed;
+					var failMsg = d.error || strings.failed || 'Request failed.';
+					if (statusEl) statusEl.textContent = (opts.failedPrefix ? opts.failedPrefix + ' ' : '') + failMsg;
+					done();
 				} else {
-					if (d.progress && d.progress.total) {
-						statusEl.textContent = 'Checking SKUs · ' + d.progress.checked + ' of ' + d.progress.total;
-					} else {
-						statusEl.textContent = window.feedmintAdmin.strings.polling;
+					if (statusEl) {
+						if (d.progress && d.progress.total) {
+							statusEl.textContent = prefix + 'Checking SKUs · ' + d.progress.checked + ' of ' + d.progress.total;
+						} else {
+							statusEl.textContent = prefix + (strings.polling || 'Audit running in cloud batches. Checking status...');
+						}
 					}
 					setTimeout(function () {
-						pollRun(runId, statusEl, resultsEl);
+						pollRun(runId, statusEl, resultsEl, opts);
 					}, 2500);
 				}
 			})
 			.catch(function () {
-				statusEl.textContent = window.feedmintAdmin.strings.failed;
+				var errMsg = strings.failed || 'Request failed.';
+				if (statusEl) statusEl.textContent = (opts.failedPrefix ? opts.failedPrefix + ' ' : '') + errMsg;
+				done();
+			});
+	}
+
+	function runLiveCheck(statusEl, resultsEl, options) {
+		var opts = options || {};
+		var strings = (window.feedmintAdmin && window.feedmintAdmin.strings) || {};
+		var prefix = opts.stepPrefix || '';
+		var done = typeof opts.onDone === 'function' ? opts.onDone : function () {};
+
+		if (statusEl && !prefix) {
+			statusEl.textContent = strings.running || 'Running live URL & store trust check against your public feed...';
+		}
+
+		var body = new URLSearchParams();
+		body.set('action', 'feedmint_run_live_check');
+		body.set('nonce', window.feedmintAdmin.nonce);
+
+		fetch(window.feedmintAdmin.ajaxUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+			body: body.toString()
+		})
+			.then(function (res) {
+				return res.json().then(function (json) {
+					return { ok: res.ok, json: json };
+				}).catch(function () {
+					return { ok: false, json: null };
+				});
+			})
+			.then(function (res) {
+				var json = res.json;
+				if (!res.ok || !json || !json.success) {
+					var errMsg = (json && json.data && json.data.message) || strings.failed || 'Request failed.';
+					if (statusEl) statusEl.textContent = (opts.failedPrefix ? opts.failedPrefix + ' ' : '') + errMsg;
+					done();
+					return;
+				}
+				if (json.data.status === 202 && json.data.data && json.data.data.runId) {
+					var initProg = json.data.data.progress;
+					if (statusEl) {
+						if (initProg && initProg.total) {
+							statusEl.textContent = prefix + 'Checking SKUs · ' + initProg.checked + ' of ' + initProg.total;
+						} else {
+							statusEl.textContent = prefix + (strings.polling || 'Audit running in cloud batches. Checking status...');
+						}
+					}
+					pollRun(json.data.data.runId, statusEl, resultsEl, opts);
+				} else {
+					if (statusEl) statusEl.textContent = opts.completedText || strings.completed || 'Completed.';
+					renderCloudResults(resultsEl, json.data.data);
+					done();
+				}
+			})
+			.catch(function () {
+				var errMsg = strings.failed || 'Request failed.';
+				if (statusEl) statusEl.textContent = (opts.failedPrefix ? opts.failedPrefix + ' ' : '') + errMsg;
+				done();
 			});
 	}
 
@@ -461,43 +613,12 @@
 		runBtn.addEventListener('click', function () {
 			var statusEl = document.getElementById('feedmint-live-status');
 			var resultsEl = document.getElementById('feedmint-cloud-results');
-			runBtn.disabled = true;
-			statusEl.textContent = window.feedmintAdmin.strings.running;
-
-			var body = new URLSearchParams();
-			body.set('action', 'feedmint_run_live_check');
-			body.set('nonce', window.feedmintAdmin.nonce);
-
-			fetch(window.feedmintAdmin.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-				body: body.toString()
-			})
-				.then(function (res) { return res.json(); })
-				.then(function (json) {
-					runBtn.disabled = false;
-					if (!json || !json.success) {
-						statusEl.textContent = (json && json.data && json.data.message) || window.feedmintAdmin.strings.failed;
-						return;
-					}
-					if (json.data.status === 202 && json.data.data && json.data.data.runId) {
-						var initProg = json.data.data.progress;
-						if (initProg && initProg.total) {
-							statusEl.textContent = 'Checking SKUs · ' + initProg.checked + ' of ' + initProg.total;
-						} else {
-							statusEl.textContent = window.feedmintAdmin.strings.polling;
-						}
-						pollRun(json.data.data.runId, statusEl, resultsEl);
-					} else {
-						statusEl.textContent = 'Completed.';
-						renderCloudResults(resultsEl, json.data.data);
-					}
-				})
-				.catch(function () {
-					runBtn.disabled = false;
-					statusEl.textContent = window.feedmintAdmin.strings.failed;
-				});
+			setLiveCheckButtonsDisabled(true);
+			runLiveCheck(statusEl, resultsEl, {
+				onDone: function () {
+					setLiveCheckButtonsDisabled(false);
+				}
+			});
 		});
 	}
 }());

@@ -4,7 +4,7 @@ Tags: woocommerce, google-shopping, product-feed, gtin, merchant-center
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -62,6 +62,15 @@ No by default. Both `fix_variation_jsonld` and `dedupe_product_schema` are stric
 Yes. It declares full `custom_order_tables` compatibility on `before_woocommerce_init`.
 
 == Changelog ==
+
+= 1.2.1 =
+* Chained Tab 4 `Purge Cache & Re-Check` to purge page cache first and then automatically trigger the live 20-SKU re-check with step-by-step status and honest failure reporting.
+* Added accessible Show/Hide toggle button on the Tab 4 optional Store-Scoped Token input.
+* Added visible inline sub-labels for Tab 1 Price Tier and On-Sale/Low-Stock auto custom labels, prevented mid-hash wrapping in the feed URL box, and kept 3-product preview prices on one line.
+* Widened Tab 2 Bulk Fixer `Google Taxonomy`, `Brand`, and `MPN` columns with safe horizontal scroll on narrower screens.
+* Replaced literal `(?)` on Tab 3 `GMC Readiness Score` with a WordPress dashicon info tooltip and aligned `Edit` / `Bulk Fix` buttons side-by-side.
+* Clarified Tab 5 `Currency Plugins` empty state to `None (Base: <currency>)`.
+* Aligned WooCommerce Product Editor `Video Link` input width, widened `Google Product Category`, shortened `Is Bundle` option text to prevent chevron clipping, and tidied multi-line field labels.
 
 = 1.2.0 =
 * Bundled the full 5,595-entry official Google Product Taxonomy with fast AJAX fuzzy search across Setup, Category Mapping, Product Editor, and Bulk Fixer.

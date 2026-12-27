@@ -143,7 +143,7 @@ class Product_Fields {
 				'desc_tip'          => true,
 				'description'       => __( 'Search all 5,595 official Google Product Taxonomy entries. Overrides category mapping and store default.', 'feedmint-for-woocommerce' ),
 				'value'             => get_post_meta( $post_id, self::META_GOOGLE_CATEGORY, true ),
-				'class'             => 'short feedmint-tax-input',
+				'class'             => 'feedmint-tax-input feedmint-tax-wide',
 				'custom_attributes' => array(
 					'data-feedmint-taxonomy-picker' => '1',
 					'autocomplete'                  => 'off',
@@ -247,7 +247,7 @@ class Product_Fields {
 				'id'      => self::META_IS_BUNDLE,
 				'label'   => __( 'Is Bundle (g:is_bundle)', 'feedmint-for-woocommerce' ),
 				'options' => array(
-					''    => __( 'Auto (yes for bundle/composite)', 'feedmint-for-woocommerce' ),
+					''    => __( 'Auto (bundle/composite)', 'feedmint-for-woocommerce' ),
 					'yes' => __( 'Yes', 'feedmint-for-woocommerce' ),
 					'no'  => __( 'No', 'feedmint-for-woocommerce' ),
 				),
