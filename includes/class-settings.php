@@ -2,10 +2,10 @@
 /**
  * Plugin settings, token generation, uploads path, and bounded logging.
  *
- * @package FeedMint
+ * @package FeedVane
  */
 
-namespace FeedMint;
+namespace FeedVane;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -13,8 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Settings {
 
-	const OPTION_KEY        = 'feedmint_settings';
-	const LOGS_OPTION_KEY   = 'feedmint_logs';
+	const OPTION_KEY        = 'feedvane_settings';
+	const LOGS_OPTION_KEY   = 'feedvane_logs';
 	const MAX_LOG_ENTRIES   = 20;
 	const VALID_SCHEDULES   = array( 'hourly', 'twicedaily', 'daily', 'manual' );
 	const VALID_CONDITIONS  = array( 'new', 'refurbished', 'used' );
@@ -266,14 +266,14 @@ class Settings {
 	}
 
 	/**
-	 * Return the absolute path to wp-content/uploads/feedmint (without trailing slash).
+	 * Return the absolute path to wp-content/uploads/feedvane-for-woocommerce (without trailing slash).
 	 *
 	 * @return string
 	 */
 	public static function get_uploads_dir() {
 		$uploads = wp_upload_dir();
 		$basedir = isset( $uploads['basedir'] ) ? $uploads['basedir'] : '';
-		return trailingslashit( $basedir ) . 'feedmint';
+		return trailingslashit( $basedir ) . 'feedvane-for-woocommerce';
 	}
 
 	/**
@@ -319,7 +319,7 @@ class Settings {
 		$baseurl  = isset( $uploads['baseurl'] ) ? $uploads['baseurl'] : '';
 		$settings = self::get();
 		$filename = basename( (string) $settings['feed_filename'] );
-		return trailingslashit( $baseurl ) . 'feedmint/' . rawurlencode( $filename );
+		return trailingslashit( $baseurl ) . 'feedvane-for-woocommerce/' . rawurlencode( $filename );
 	}
 
 	/**

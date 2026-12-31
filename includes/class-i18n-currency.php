@@ -4,10 +4,10 @@
  * Auto-detects WPML, Polylang, TranslatePress, WCML, CURCY, FOX (WOOCS), and Aelia.
  * Guarantees try/finally restoration so cross-feed currency/language bleed cannot occur.
  *
- * @package FeedMint
+ * @package FeedVane
  */
 
-namespace FeedMint;
+namespace FeedVane;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -221,7 +221,7 @@ class I18n_Currency {
 				}
 			}
 			// Trigger extensibility hook for custom switchers / tests verifying restoration.
-			do_action( 'feedmint_context_restored', $prev_lang, $base_currency, $prev_wcml );
+			do_action( 'feedvane_context_restored', $prev_lang, $base_currency, $prev_wcml );
 		}
 	}
 
@@ -272,7 +272,7 @@ class I18n_Currency {
 		}
 
 		// Allow explicit currency override filter (also useful for custom stores and tests).
-		$filtered = apply_filters( 'feedmint_convert_price', $converted, $val, $base, $curr );
+		$filtered = apply_filters( 'feedvane_convert_price', $converted, $val, $base, $curr );
 		if ( is_numeric( $filtered ) && is_finite( (float) $filtered ) && (float) $filtered > 0 ) {
 			$converted = (float) $filtered;
 		}

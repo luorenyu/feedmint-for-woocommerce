@@ -3,10 +3,10 @@
  * Safe multi-plugin cache purge helper with bounded cache purge logs and opt-in hooks.
  * Never throws if no cache plugin is installed.
  *
- * @package FeedMint
+ * @package FeedVane
  */
 
-namespace FeedMint;
+namespace FeedVane;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -14,15 +14,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Cache_Purger {
 
-	const LOGS_OPTION_KEY = 'feedmint_cache_logs';
+	const LOGS_OPTION_KEY = 'feedvane_cache_logs';
 	const MAX_LOGS        = 20;
 
 	/**
 	 * Register opt-in cache purge hooks and admin-ajax quick actions.
 	 */
 	public static function init() {
-		add_action( 'wp_ajax_feedmint_purge_cache', array( __CLASS__, 'ajax_purge_cache' ) );
-		add_action( 'wp_ajax_feedmint_quick_enable_fixer', array( __CLASS__, 'ajax_quick_enable_fixer' ) );
+		add_action( 'wp_ajax_feedvane_purge_cache', array( __CLASS__, 'ajax_purge_cache' ) );
+		add_action( 'wp_ajax_feedvane_quick_enable_fixer', array( __CLASS__, 'ajax_quick_enable_fixer' ) );
 
 		$settings = Settings::get();
 		if ( isset( $settings['auto_purge_cache'] ) && 'yes' === $settings['auto_purge_cache'] ) {
@@ -193,18 +193,18 @@ class Cache_Purger {
 	 * AJAX handler for 1-click store cache purge button.
 	 */
 	public static function ajax_purge_cache() {
-		check_ajax_referer( 'feedmint_admin_nonce', 'nonce' );
+		check_ajax_referer( 'feedvane_admin_nonce', 'nonce' );
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'feedmint-for-woocommerce' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'feedvane-for-woocommerce' ) ), 403 );
 		}
 		$flushed = self::purge_store( 'admin-click' );
 		$message = ! empty( $flushed )
 			? sprintf(
 				/* translators: %s: comma-separated cache plugin names */
-				__( 'Cache purged via: %s.', 'feedmint-for-woocommerce' ),
+				__( 'Cache purged via: %s.', 'feedvane-for-woocommerce' ),
 				implode( ', ', $flushed )
 			)
-			: __( 'No supported page cache plugin detected. If you use Cloudflare/CDN, purge it from your host dashboard.', 'feedmint-for-woocommerce' );
+			: __( 'No supported page cache plugin detected. If you use Cloudflare/CDN, purge it from your host dashboard.', 'feedvane-for-woocommerce' );
 		wp_send_json_success(
 			array(
 				'flushed' => $flushed,
@@ -217,9 +217,9 @@ class Cache_Purger {
 	 * AJAX handler for 1-click opt-in variation JSON-LD fixer activation from Tab 4.
 	 */
 	public static function ajax_quick_enable_fixer() {
-		check_ajax_referer( 'feedmint_admin_nonce', 'nonce' );
+		check_ajax_referer( 'feedvane_admin_nonce', 'nonce' );
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'feedmint-for-woocommerce' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'feedvane-for-woocommerce' ) ), 403 );
 		}
 		$mode  = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'variation';
 		$patch = array( 'fix_variation_jsonld' => 'yes' );
@@ -230,7 +230,7 @@ class Cache_Purger {
 		Settings::add_log( 'info', 'Enabled opt-in storefront schema fixer (' . $mode . ').' );
 		wp_send_json_success(
 			array(
-				'message' => __( 'Opt-in Variation JSON-LD Fixer enabled. Purge page cache and re-run Live URL Audit to verify.', 'feedmint-for-woocommerce' ),
+				'message' => __( 'Opt-in Variation JSON-LD Fixer enabled. Purge page cache and re-run Live URL Audit to verify.', 'feedvane-for-woocommerce' ),
 			)
 		);
 	}

@@ -3,10 +3,10 @@
  * Single WooCommerce submenu admin UI with 5 focused native WordPress tabs.
  * Zero global admin_notices banners and zero storefront assets.
  *
- * @package FeedMint
+ * @package FeedVane
  */
 
-namespace FeedMint;
+namespace FeedVane;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -14,8 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Admin {
 
-	const MENU_SLUG  = 'feedmint-for-woocommerce';
-	const PAGE_HOOK  = 'woocommerce_page_feedmint-for-woocommerce';
+	const MENU_SLUG  = 'feedvane-for-woocommerce';
+	const PAGE_HOOK  = 'woocommerce_page_feedvane-for-woocommerce';
 	const VALID_TABS = array( 'setup', 'bulk', 'preflight', 'cloud', 'status' );
 
 	/**
@@ -24,24 +24,24 @@ class Admin {
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ), 60 );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
-		add_action( 'admin_post_feedmint_save_settings', array( __CLASS__, 'handle_save_settings' ) );
-		add_action( 'admin_post_feedmint_rebuild_feed', array( __CLASS__, 'handle_rebuild_feed' ) );
-		add_action( 'admin_post_feedmint_regenerate_url', array( __CLASS__, 'handle_regenerate_url' ) );
-		add_action( 'admin_post_feedmint_save_cloud_token', array( __CLASS__, 'handle_save_cloud_token' ) );
-		add_action( 'admin_post_feedmint_create_feed', array( __CLASS__, 'handle_create_feed' ) );
-		add_action( 'admin_post_feedmint_save_profile', array( __CLASS__, 'handle_save_profile' ) );
-		add_action( 'admin_post_feedmint_clone_feed', array( __CLASS__, 'handle_clone_feed' ) );
-		add_action( 'admin_post_feedmint_delete_feed', array( __CLASS__, 'handle_delete_feed' ) );
+		add_action( 'admin_post_feedvane_save_settings', array( __CLASS__, 'handle_save_settings' ) );
+		add_action( 'admin_post_feedvane_rebuild_feed', array( __CLASS__, 'handle_rebuild_feed' ) );
+		add_action( 'admin_post_feedvane_regenerate_url', array( __CLASS__, 'handle_regenerate_url' ) );
+		add_action( 'admin_post_feedvane_save_cloud_token', array( __CLASS__, 'handle_save_cloud_token' ) );
+		add_action( 'admin_post_feedvane_create_feed', array( __CLASS__, 'handle_create_feed' ) );
+		add_action( 'admin_post_feedvane_save_profile', array( __CLASS__, 'handle_save_profile' ) );
+		add_action( 'admin_post_feedvane_clone_feed', array( __CLASS__, 'handle_clone_feed' ) );
+		add_action( 'admin_post_feedvane_delete_feed', array( __CLASS__, 'handle_delete_feed' ) );
 	}
 
 	/**
-	 * Add submenu under WooCommerce -> FeedMint.
+	 * Add submenu under WooCommerce -> FeedVane.
 	 */
 	public static function register_menu() {
 		add_submenu_page(
 			'woocommerce',
-			__( 'FeedMint', 'feedmint-for-woocommerce' ),
-			__( 'FeedMint', 'feedmint-for-woocommerce' ),
+			__( 'FeedVane', 'feedvane-for-woocommerce' ),
+			__( 'FeedVane', 'feedvane-for-woocommerce' ),
 			'manage_woocommerce',
 			self::MENU_SLUG,
 			array( __CLASS__, 'render_page' )
@@ -49,7 +49,7 @@ class Admin {
 	}
 
 	/**
-	 * Enqueue styles and scripts strictly on FeedMint admin page and WooCommerce product editor.
+	 * Enqueue styles and scripts strictly on FeedVane admin page and WooCommerce product editor.
 	 *
 	 * @param string $hook Current admin page hook suffix.
 	 */
@@ -66,43 +66,43 @@ class Admin {
 		}
 
 		wp_enqueue_style(
-			'feedmint-admin',
-			FEEDMINT_PLUGIN_URL . 'assets/admin.css',
+			'feedvane-admin',
+			FEEDVANE_PLUGIN_URL . 'assets/admin.css',
 			array(),
-			FEEDMINT_VERSION
+			FEEDVANE_VERSION
 		);
 		wp_enqueue_script(
-			'feedmint-admin',
-			FEEDMINT_PLUGIN_URL . 'assets/admin.js',
+			'feedvane-admin',
+			FEEDVANE_PLUGIN_URL . 'assets/admin.js',
 			array(),
-			FEEDMINT_VERSION,
+			FEEDVANE_VERSION,
 			true
 		);
 		wp_localize_script(
-			'feedmint-admin',
-			'feedmintAdmin',
+			'feedvane-admin',
+			'feedvaneAdmin',
 			array(
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( 'feedmint_admin_nonce' ),
+				'nonce'   => wp_create_nonce( 'feedvane_admin_nonce' ),
 				'strings' => array(
-					'running'      => __( 'Running live URL & store trust check against your public feed...', 'feedmint-for-woocommerce' ),
-					'polling'      => __( 'Audit running in cloud batches. Checking status...', 'feedmint-for-woocommerce' ),
-					'copied'       => __( 'Copied to clipboard.', 'feedmint-for-woocommerce' ),
-					'failed'       => __( 'Request failed.', 'feedmint-for-woocommerce' ),
-					'validGtin'               => __( 'Valid', 'feedmint-for-woocommerce' ),
-					'invalidGtin'             => __( 'Invalid', 'feedmint-for-woocommerce' ),
-					'noTaxMatches'            => __( 'No taxonomy matches found.', 'feedmint-for-woocommerce' ),
-					'previewEmpty'            => __( 'No published products found to preview.', 'feedmint-for-woocommerce' ),
-					'purgingCache'            => __( 'Step 1/2: Purging store page cache...', 'feedmint-for-woocommerce' ),
-					'purgeFailed'             => __( 'Cache purge failed. Live re-check was not started.', 'feedmint-for-woocommerce' ),
-					'purgeStartingCheck'      => __( 'Step 2/2: Cache purge finished. Starting live 20-SKU re-check...', 'feedmint-for-woocommerce' ),
-					'recheckAfterPurgeFailed' => __( 'Cache purged, but live re-check failed:', 'feedmint-for-woocommerce' ),
-					'recheckCompleted'        => __( 'Cache purged and live re-check completed.', 'feedmint-for-woocommerce' ),
-					'completed'               => __( 'Completed.', 'feedmint-for-woocommerce' ),
-					'showToken'               => __( 'Show', 'feedmint-for-woocommerce' ),
-					'hideToken'               => __( 'Hide', 'feedmint-for-woocommerce' ),
-					'showTokenAria'           => __( 'Show store-scoped token', 'feedmint-for-woocommerce' ),
-					'hideTokenAria'           => __( 'Hide store-scoped token', 'feedmint-for-woocommerce' ),
+					'running'      => __( 'Running live URL & store trust check against your public feed...', 'feedvane-for-woocommerce' ),
+					'polling'      => __( 'Audit running in cloud batches. Checking status...', 'feedvane-for-woocommerce' ),
+					'copied'       => __( 'Copied to clipboard.', 'feedvane-for-woocommerce' ),
+					'failed'       => __( 'Request failed.', 'feedvane-for-woocommerce' ),
+					'validGtin'               => __( 'Valid', 'feedvane-for-woocommerce' ),
+					'invalidGtin'             => __( 'Invalid', 'feedvane-for-woocommerce' ),
+					'noTaxMatches'            => __( 'No taxonomy matches found.', 'feedvane-for-woocommerce' ),
+					'previewEmpty'            => __( 'No published products found to preview.', 'feedvane-for-woocommerce' ),
+					'purgingCache'            => __( 'Step 1/2: Purging store page cache...', 'feedvane-for-woocommerce' ),
+					'purgeFailed'             => __( 'Cache purge failed. Live re-check was not started.', 'feedvane-for-woocommerce' ),
+					'purgeStartingCheck'      => __( 'Step 2/2: Cache purge finished. Starting live 20-SKU re-check...', 'feedvane-for-woocommerce' ),
+					'recheckAfterPurgeFailed' => __( 'Cache purged, but live re-check failed:', 'feedvane-for-woocommerce' ),
+					'recheckCompleted'        => __( 'Cache purged and live re-check completed.', 'feedvane-for-woocommerce' ),
+					'completed'               => __( 'Completed.', 'feedvane-for-woocommerce' ),
+					'showToken'               => __( 'Show', 'feedvane-for-woocommerce' ),
+					'hideToken'               => __( 'Hide', 'feedvane-for-woocommerce' ),
+					'showTokenAria'           => __( 'Show store-scoped token', 'feedvane-for-woocommerce' ),
+					'hideTokenAria'           => __( 'Hide store-scoped token', 'feedvane-for-woocommerce' ),
 				),
 			)
 		);
@@ -113,9 +113,9 @@ class Admin {
 	 */
 	public static function handle_save_settings() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'feedvane-for-woocommerce' ), 403 );
 		}
-		check_admin_referer( 'feedmint_save_settings_action', 'feedmint_nonce' );
+		check_admin_referer( 'feedvane_save_settings_action', 'feedvane_nonce' );
 
 		$raw_category_map = isset( $_POST['category_map'] ) && is_array( $_POST['category_map'] ) ? wp_unslash( $_POST['category_map'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$clean_map        = array();
@@ -154,9 +154,9 @@ class Admin {
 	 */
 	public static function handle_rebuild_feed() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'feedvane-for-woocommerce' ), 403 );
 		}
-		check_admin_referer( 'feedmint_rebuild_feed_action', 'feedmint_nonce' );
+		check_admin_referer( 'feedvane_rebuild_feed_action', 'feedvane_nonce' );
 
 		$feed_id = isset( $_POST['feed_id'] ) ? sanitize_key( wp_unslash( $_POST['feed_id'] ) ) : 'default';
 		$outcome = Feed_Generator::start_manual_build( $feed_id );
@@ -171,9 +171,9 @@ class Admin {
 	 */
 	public static function handle_regenerate_url() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'feedvane-for-woocommerce' ), 403 );
 		}
-		check_admin_referer( 'feedmint_regenerate_url_action', 'feedmint_nonce' );
+		check_admin_referer( 'feedvane_regenerate_url_action', 'feedvane_nonce' );
 
 		$feed_id = isset( $_POST['feed_id'] ) ? sanitize_key( wp_unslash( $_POST['feed_id'] ) ) : 'default';
 		Feeds::regenerate_filename( $feed_id );
@@ -189,15 +189,15 @@ class Admin {
 	 */
 	public static function handle_create_feed() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'feedvane-for-woocommerce' ), 403 );
 		}
-		check_admin_referer( 'feedmint_create_feed_action', 'feedmint_nonce' );
+		check_admin_referer( 'feedvane_create_feed_action', 'feedvane_nonce' );
 
 		$name    = isset( $_POST['feed_name'] ) ? sanitize_text_field( wp_unslash( $_POST['feed_name'] ) ) : '';
 		$format  = isset( $_POST['feed_format'] ) ? sanitize_key( wp_unslash( $_POST['feed_format'] ) ) : 'google_rss';
 		$profile = Feeds::create(
 			array(
-				'name'   => '' !== $name ? $name : __( 'New Channel Feed', 'feedmint-for-woocommerce' ),
+				'name'   => '' !== $name ? $name : __( 'New Channel Feed', 'feedvane-for-woocommerce' ),
 				'format' => $format,
 			)
 		);
@@ -210,9 +210,9 @@ class Admin {
 	 */
 	public static function handle_save_profile() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'feedvane-for-woocommerce' ), 403 );
 		}
-		check_admin_referer( 'feedmint_save_profile_action', 'feedmint_nonce' );
+		check_admin_referer( 'feedvane_save_profile_action', 'feedvane_nonce' );
 
 		$feed_id = isset( $_POST['feed_id'] ) ? sanitize_key( wp_unslash( $_POST['feed_id'] ) ) : 'default';
 		$input   = array(
@@ -259,9 +259,9 @@ class Admin {
 	 */
 	public static function handle_clone_feed() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'feedvane-for-woocommerce' ), 403 );
 		}
-		check_admin_referer( 'feedmint_clone_feed_action', 'feedmint_nonce' );
+		check_admin_referer( 'feedvane_clone_feed_action', 'feedvane_nonce' );
 
 		$source_id = isset( $_POST['feed_id'] ) ? sanitize_key( wp_unslash( $_POST['feed_id'] ) ) : 'default';
 		$cloned    = Feeds::clone_profile( $source_id );
@@ -274,9 +274,9 @@ class Admin {
 	 */
 	public static function handle_delete_feed() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'feedvane-for-woocommerce' ), 403 );
 		}
-		check_admin_referer( 'feedmint_delete_feed_action', 'feedmint_nonce' );
+		check_admin_referer( 'feedvane_delete_feed_action', 'feedvane_nonce' );
 
 		$feed_id = isset( $_POST['feed_id'] ) ? sanitize_key( wp_unslash( $_POST['feed_id'] ) ) : '';
 		Feeds::delete( $feed_id );
@@ -289,9 +289,9 @@ class Admin {
 	 */
 	public static function handle_save_cloud_token() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'feedvane-for-woocommerce' ), 403 );
 		}
-		check_admin_referer( 'feedmint_save_cloud_token_action', 'feedmint_nonce' );
+		check_admin_referer( 'feedvane_save_cloud_token_action', 'feedvane_nonce' );
 
 		$input = array(
 			'cloud_store_token'   => isset( $_POST['cloud_store_token'] ) ? sanitize_text_field( wp_unslash( $_POST['cloud_store_token'] ) ) : '',
@@ -308,7 +308,7 @@ class Admin {
 	 * Build URL for a specific plugin tab and optional message flag.
 	 *
 	 * @param string $tab   Tab key.
-	 * @param string $msg   Optional notice key rendered strictly inside FeedMint page.
+	 * @param string $msg   Optional notice key rendered strictly inside FeedVane page.
 	 * @param array  $extra Optional extra query args.
 	 * @return string
 	 */
@@ -351,20 +351,20 @@ class Admin {
 		$msg  = isset( $finding['message'] ) ? (string) $finding['message'] : '';
 
 		if ( 'PRICE_MISMATCH' === $code && 1 === preg_match( '/^Feed:\s*(.+?)\s+vs\s+Live\s*\((.+?)\):\s*(.+?)\.?$/', $msg, $m ) ) {
-			return '<div class="feedmint-diff-pair">'
-				. '<span class="feedmint-diff-cell"><strong>' . esc_html__( 'Feed XML', 'feedmint-for-woocommerce' ) . '</strong> ' . esc_html( $m[1] ) . '</span>'
-				. '<span class="feedmint-diff-cell feedmint-diff-live"><strong>' . esc_html( $m[2] ) . '</strong> ' . esc_html( $m[3] ) . '</span>'
+			return '<div class="feedvane-diff-pair">'
+				. '<span class="feedvane-diff-cell"><strong>' . esc_html__( 'Feed XML', 'feedvane-for-woocommerce' ) . '</strong> ' . esc_html( $m[1] ) . '</span>'
+				. '<span class="feedvane-diff-cell feedvane-diff-live"><strong>' . esc_html( $m[2] ) . '</strong> ' . esc_html( $m[3] ) . '</span>'
 				. '</div>';
 		}
 
 		if ( 'AVAILABILITY_MISMATCH' === $code && 1 === preg_match( '/^Feed says "(.+?)" but live page \((.+?)\) says "(.+?)"\.?$/', $msg, $m ) ) {
-			return '<div class="feedmint-diff-pair">'
-				. '<span class="feedmint-diff-cell"><strong>' . esc_html__( 'Feed XML', 'feedmint-for-woocommerce' ) . '</strong> ' . esc_html( $m[1] ) . '</span>'
-				. '<span class="feedmint-diff-cell feedmint-diff-live"><strong>' . esc_html( $m[2] ) . '</strong> ' . esc_html( $m[3] ) . '</span>'
+			return '<div class="feedvane-diff-pair">'
+				. '<span class="feedvane-diff-cell"><strong>' . esc_html__( 'Feed XML', 'feedvane-for-woocommerce' ) . '</strong> ' . esc_html( $m[1] ) . '</span>'
+				. '<span class="feedvane-diff-cell feedvane-diff-live"><strong>' . esc_html( $m[2] ) . '</strong> ' . esc_html( $m[3] ) . '</span>'
 				. '</div>';
 		}
 
-		return '<div class="feedmint-finding-msg">' . esc_html( $msg ) . '</div>';
+		return '<div class="feedvane-finding-msg">' . esc_html( $msg ) . '</div>';
 	}
 
 	/**
@@ -378,26 +378,26 @@ class Admin {
 		}
 		$grade       = isset( $trust['grade'] ) ? sanitize_key( (string) $trust['grade'] ) : 'unverifiable';
 		$grade_label = array(
-			'strong'          => __( 'Strong', 'feedmint-for-woocommerce' ),
-			'needs-attention' => __( 'Needs Attention', 'feedmint-for-woocommerce' ),
-			'high-risk'       => __( 'High Risk', 'feedmint-for-woocommerce' ),
-			'unverifiable'    => __( 'Unverifiable', 'feedmint-for-woocommerce' ),
+			'strong'          => __( 'Strong', 'feedvane-for-woocommerce' ),
+			'needs-attention' => __( 'Needs Attention', 'feedvane-for-woocommerce' ),
+			'high-risk'       => __( 'High Risk', 'feedvane-for-woocommerce' ),
+			'unverifiable'    => __( 'Unverifiable', 'feedvane-for-woocommerce' ),
 		);
 		$badge_text = isset( $grade_label[ $grade ] ) ? $grade_label[ $grade ] : $grade_label['unverifiable'];
 		$score      = isset( $trust['score'] ) ? (int) $trust['score'] : 0;
 		$passed     = isset( $trust['passed'] ) ? (int) $trust['passed'] : 0;
 		$total      = isset( $trust['total'] ) ? (int) $trust['total'] : count( $trust['checks'] );
 		?>
-		<div class="feedmint-card feedmint-trust-card" id="feedmint-store-trust">
-			<div class="feedmint-trust-head">
+		<div class="feedvane-card feedvane-trust-card" id="feedvane-store-trust">
+			<div class="feedvane-trust-head">
 				<div>
-					<h3><?php esc_html_e( 'Store Trust & GMC Misrepresentation Policy Check', 'feedmint-for-woocommerce' ); ?></h3>
+					<h3><?php esc_html_e( 'Store Trust & GMC Misrepresentation Policy Check', 'feedvane-for-woocommerce' ); ?></h3>
 					<p class="description">
 						<?php
 						echo esc_html(
 							sprintf(
 								/* translators: 1: passed count, 2: total checks, 3: origin URL */
-								__( 'Passed %1$d of %2$d policy checks for %3$s.', 'feedmint-for-woocommerce' ),
+								__( 'Passed %1$d of %2$d policy checks for %3$s.', 'feedvane-for-woocommerce' ),
 								$passed,
 								$total,
 								isset( $trust['origin'] ) ? (string) $trust['origin'] : ''
@@ -406,28 +406,28 @@ class Admin {
 						?>
 					</p>
 				</div>
-				<div class="feedmint-trust-score-box">
-					<span class="feedmint-trust-score"><?php echo esc_html( (string) $score ); ?>/100</span>
-					<span class="feedmint-badge feedmint-trust-grade-<?php echo esc_attr( $grade ); ?>"><?php echo esc_html( $badge_text ); ?></span>
+				<div class="feedvane-trust-score-box">
+					<span class="feedvane-trust-score"><?php echo esc_html( (string) $score ); ?>/100</span>
+					<span class="feedvane-badge feedvane-trust-grade-<?php echo esc_attr( $grade ); ?>"><?php echo esc_html( $badge_text ); ?></span>
 				</div>
 			</div>
-			<div class="feedmint-trust-grid">
+			<div class="feedvane-trust-grid">
 				<?php foreach ( $trust['checks'] as $chk ) : ?>
 					<?php
 					$status   = isset( $chk['status'] ) ? sanitize_key( (string) $chk['status'] ) : 'unverifiable';
 					$safe_url = isset( $chk['url'] ) ? self::safe_http_url( (string) $chk['url'] ) : '';
 					?>
-					<div class="feedmint-trust-item feedmint-trust-status-<?php echo esc_attr( $status ); ?>">
-						<div class="feedmint-trust-item-head">
+					<div class="feedvane-trust-item feedvane-trust-status-<?php echo esc_attr( $status ); ?>">
+						<div class="feedvane-trust-item-head">
 							<strong><?php echo esc_html( isset( $chk['label'] ) ? (string) $chk['label'] : '' ); ?></strong>
-							<span class="feedmint-badge feedmint-trust-badge-<?php echo esc_attr( $status ); ?>"><?php echo esc_html( strtoupper( $status ) ); ?></span>
+							<span class="feedvane-badge feedvane-trust-badge-<?php echo esc_attr( $status ); ?>"><?php echo esc_html( strtoupper( $status ) ); ?></span>
 						</div>
-						<p class="feedmint-trust-msg"><?php echo esc_html( isset( $chk['message'] ) ? (string) $chk['message'] : '' ); ?></p>
+						<p class="feedvane-trust-msg"><?php echo esc_html( isset( $chk['message'] ) ? (string) $chk['message'] : '' ); ?></p>
 						<?php if ( ! empty( $chk['hint'] ) ) : ?>
-							<small class="feedmint-hint"><?php echo esc_html( (string) $chk['hint'] ); ?></small>
+							<small class="feedvane-hint"><?php echo esc_html( (string) $chk['hint'] ); ?></small>
 						<?php endif; ?>
 						<?php if ( '' !== $safe_url ) : ?>
-							<div class="feedmint-trust-url"><a href="<?php echo esc_url( $safe_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $safe_url ); ?></a></div>
+							<div class="feedvane-trust-url"><a href="<?php echo esc_url( $safe_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $safe_url ); ?></a></div>
 						<?php endif; ?>
 					</div>
 				<?php endforeach; ?>
@@ -437,11 +437,11 @@ class Admin {
 	}
 
 	/**
-	 * Render main WooCommerce -> FeedMint page.
+	 * Render main WooCommerce -> FeedVane page.
 	 */
 	public static function render_page() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'feedvane-for-woocommerce' ), 403 );
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -453,47 +453,47 @@ class Admin {
 		$fm_msg = isset( $_GET['fm_msg'] ) ? sanitize_key( wp_unslash( $_GET['fm_msg'] ) ) : '';
 
 		$messages = array(
-			'saved'              => __( 'Feed settings saved and schedule synced.', 'feedmint-for-woocommerce' ),
-			'rebuilt'            => __( 'Feed rebuilt atomically and verification updated.', 'feedmint-for-woocommerce' ),
-			'rebuild_queued'     => __( 'Background Action Scheduler rebuild queued (over 100 published products). Your previous live feed remains online until the atomic swap completes.', 'feedmint-for-woocommerce' ),
-			'regenerated'        => __( 'Feed URL regenerated and rebuilt.', 'feedmint-for-woocommerce' ),
-			'feed_created'       => __( 'New feed profile created. Configure rules below and click Rebuild Feed Now.', 'feedmint-for-woocommerce' ),
-			'feed_cloned'        => __( 'Feed profile cloned with a unique URL.', 'feedmint-for-woocommerce' ),
-			'feed_deleted'       => __( 'Feed profile deleted and its file removed.', 'feedmint-for-woocommerce' ),
-			'profile_saved'      => __( 'Feed profile rules and title optimizer saved.', 'feedmint-for-woocommerce' ),
-			'bulk_saved'         => __( 'Bulk Fixer product changes saved.', 'feedmint-for-woocommerce' ),
-			'bulk_saved_rebuilt' => __( 'Bulk Fixer changes saved and default Google Shopping XML rebuilt atomically.', 'feedmint-for-woocommerce' ),
-			'cloud_saved'        => __( 'Cloud token settings saved.', 'feedmint-for-woocommerce' ),
+			'saved'              => __( 'Feed settings saved and schedule synced.', 'feedvane-for-woocommerce' ),
+			'rebuilt'            => __( 'Feed rebuilt atomically and verification updated.', 'feedvane-for-woocommerce' ),
+			'rebuild_queued'     => __( 'Background Action Scheduler rebuild queued (over 100 published products). Your previous live feed remains online until the atomic swap completes.', 'feedvane-for-woocommerce' ),
+			'regenerated'        => __( 'Feed URL regenerated and rebuilt.', 'feedvane-for-woocommerce' ),
+			'feed_created'       => __( 'New feed profile created. Configure rules below and click Rebuild Feed Now.', 'feedvane-for-woocommerce' ),
+			'feed_cloned'        => __( 'Feed profile cloned with a unique URL.', 'feedvane-for-woocommerce' ),
+			'feed_deleted'       => __( 'Feed profile deleted and its file removed.', 'feedvane-for-woocommerce' ),
+			'profile_saved'      => __( 'Feed profile rules and title optimizer saved.', 'feedvane-for-woocommerce' ),
+			'bulk_saved'         => __( 'Bulk Fixer product changes saved.', 'feedvane-for-woocommerce' ),
+			'bulk_saved_rebuilt' => __( 'Bulk Fixer changes saved and default Google Shopping XML rebuilt atomically.', 'feedvane-for-woocommerce' ),
+			'cloud_saved'        => __( 'Cloud token settings saved.', 'feedvane-for-woocommerce' ),
 		);
 
-		echo '<div class="wrap feedmint-wrap">';
-		echo '<div class="feedmint-hero-bar">';
+		echo '<div class="wrap feedvane-wrap">';
+		echo '<div class="feedvane-hero-bar">';
 		echo '<div>';
-		echo '<h1>' . esc_html__( 'FeedMint for WooCommerce', 'feedmint-for-woocommerce' ) . ' <span class="feedmint-version-pill">v' . esc_html( FEEDMINT_VERSION ) . '</span></h1>';
-		echo '<p class="feedmint-subtitle">' . esc_html__( 'Multi-channel WooCommerce product feeds with full 5,595 Google taxonomy, Bulk Fixer, atomic HPOS builds, and opt-in live price & store trust auditing.', 'feedmint-for-woocommerce' ) . '</p>';
+		echo '<h1>' . esc_html__( 'FeedVane for WooCommerce', 'feedvane-for-woocommerce' ) . ' <span class="feedvane-version-pill">v' . esc_html( FEEDVANE_VERSION ) . '</span></h1>';
+		echo '<p class="feedvane-subtitle">' . esc_html__( 'Multi-channel WooCommerce product feeds with full 5,595 Google taxonomy, Bulk Fixer, atomic HPOS builds, and opt-in live price & store trust auditing.', 'feedvane-for-woocommerce' ) . '</p>';
 		echo '</div>';
 		echo '</div>';
 
 		if ( isset( $messages[ $fm_msg ] ) ) {
-			echo '<div class="feedmint-inline-banner">' . esc_html( $messages[ $fm_msg ] ) . '</div>';
+			echo '<div class="feedvane-inline-banner">' . esc_html( $messages[ $fm_msg ] ) . '</div>';
 		}
 
 		$tab_labels = array(
-			'setup'     => __( '1. Feeds & Setup', 'feedmint-for-woocommerce' ),
-			'bulk'      => __( '2. Bulk Fixer', 'feedmint-for-woocommerce' ),
-			'preflight' => __( '3. Pre-Flight Check (Local)', 'feedmint-for-woocommerce' ),
-			'cloud'     => __( '4. Live URL & Trust Audit (Cloud)', 'feedmint-for-woocommerce' ),
-			'status'    => __( '5. Status, Logs & Support', 'feedmint-for-woocommerce' ),
+			'setup'     => __( '1. Feeds & Setup', 'feedvane-for-woocommerce' ),
+			'bulk'      => __( '2. Bulk Fixer', 'feedvane-for-woocommerce' ),
+			'preflight' => __( '3. Pre-Flight Check (Local)', 'feedvane-for-woocommerce' ),
+			'cloud'     => __( '4. Live URL & Trust Audit (Cloud)', 'feedvane-for-woocommerce' ),
+			'status'    => __( '5. Status, Logs & Support', 'feedvane-for-woocommerce' ),
 		);
 
-		echo '<nav class="nav-tab-wrapper feedmint-tabs">';
+		echo '<nav class="nav-tab-wrapper feedvane-tabs">';
 		foreach ( $tab_labels as $key => $label ) {
 			$classes = 'nav-tab' . ( $tab === $key ? ' nav-tab-active' : '' );
 			echo '<a href="' . esc_url( self::tab_url( $key ) ) . '" class="' . esc_attr( $classes ) . '">' . esc_html( $label ) . '</a>';
 		}
 		echo '</nav>';
 
-		echo '<div class="feedmint-tab-body">';
+		echo '<div class="feedvane-tab-body">';
 		if ( 'setup' === $tab ) {
 			self::render_setup_tab();
 		} elseif ( 'bulk' === $tab ) {
@@ -541,7 +541,7 @@ class Admin {
 		$cat_map = is_array( $settings['category_map'] ) ? $settings['category_map'] : array();
 		$fmt_info = Feeds::format_meta( $profile['format'] );
 		$slots    = array(
-			''  => __( 'Disabled', 'feedmint-for-woocommerce' ),
+			''  => __( 'Disabled', 'feedvane-for-woocommerce' ),
 			'0' => 'custom_label_0',
 			'1' => 'custom_label_1',
 			'2' => 'custom_label_2',
@@ -552,29 +552,29 @@ class Admin {
 		$topt  = $profile['title_optimizer'];
 		$albl  = $profile['auto_labels'];
 		?>
-		<div class="feedmint-onboarding-strip" aria-label="<?php esc_attr_e( 'Setup steps', 'feedmint-for-woocommerce' ); ?>">
-			<div class="feedmint-step <?php echo $step1_done ? 'is-done' : ''; ?>">
-				<span class="feedmint-step-num">1</span>
-				<div><strong><?php esc_html_e( 'Map Brand & Taxonomy', 'feedmint-for-woocommerce' ); ?></strong><small><?php echo $step1_done ? esc_html__( 'Configured', 'feedmint-for-woocommerce' ) : esc_html__( 'Set defaults below', 'feedmint-for-woocommerce' ); ?></small></div>
+		<div class="feedvane-onboarding-strip" aria-label="<?php esc_attr_e( 'Setup steps', 'feedvane-for-woocommerce' ); ?>">
+			<div class="feedvane-step <?php echo $step1_done ? 'is-done' : ''; ?>">
+				<span class="feedvane-step-num">1</span>
+				<div><strong><?php esc_html_e( 'Map Brand & Taxonomy', 'feedvane-for-woocommerce' ); ?></strong><small><?php echo $step1_done ? esc_html__( 'Configured', 'feedvane-for-woocommerce' ) : esc_html__( 'Set defaults below', 'feedvane-for-woocommerce' ); ?></small></div>
 			</div>
-			<div class="feedmint-step <?php echo $step2_done ? 'is-done' : ''; ?>">
-				<span class="feedmint-step-num">2</span>
-				<div><strong><?php esc_html_e( 'Build Live Feed URL', 'feedmint-for-woocommerce' ); ?></strong><small><?php echo $step2_done ? esc_html__( 'Feed ready', 'feedmint-for-woocommerce' ) : esc_html__( 'Click Rebuild Feed Now', 'feedmint-for-woocommerce' ); ?></small></div>
+			<div class="feedvane-step <?php echo $step2_done ? 'is-done' : ''; ?>">
+				<span class="feedvane-step-num">2</span>
+				<div><strong><?php esc_html_e( 'Build Live Feed URL', 'feedvane-for-woocommerce' ); ?></strong><small><?php echo $step2_done ? esc_html__( 'Feed ready', 'feedvane-for-woocommerce' ) : esc_html__( 'Click Rebuild Feed Now', 'feedvane-for-woocommerce' ); ?></small></div>
 			</div>
-			<div class="feedmint-step <?php echo $step3_done ? 'is-done' : ''; ?>">
-				<span class="feedmint-step-num">3</span>
-				<div><strong><?php esc_html_e( 'Fix Issues & Check Live', 'feedmint-for-woocommerce' ); ?></strong><small><a href="<?php echo esc_url( self::tab_url( 'bulk' ) ); ?>"><?php esc_html_e( 'Open Bulk Fixer', 'feedmint-for-woocommerce' ); ?></a></small></div>
+			<div class="feedvane-step <?php echo $step3_done ? 'is-done' : ''; ?>">
+				<span class="feedvane-step-num">3</span>
+				<div><strong><?php esc_html_e( 'Fix Issues & Check Live', 'feedvane-for-woocommerce' ); ?></strong><small><a href="<?php echo esc_url( self::tab_url( 'bulk' ) ); ?>"><?php esc_html_e( 'Open Bulk Fixer', 'feedvane-for-woocommerce' ); ?></a></small></div>
 			</div>
 		</div>
 
-		<div class="feedmint-card feedmint-card-accent">
-			<div class="feedmint-feed-header">
+		<div class="feedvane-card feedvane-card-accent">
+			<div class="feedvane-feed-header">
 				<div>
-					<h2><?php esc_html_e( 'Multi-Feed Profiles & Channels', 'feedmint-for-woocommerce' ); ?></h2>
-					<div class="feedmint-profile-tabs">
+					<h2><?php esc_html_e( 'Multi-Feed Profiles & Channels', 'feedvane-for-woocommerce' ); ?></h2>
+					<div class="feedvane-profile-tabs">
 						<?php foreach ( $feeds as $fid => $fobj ) : ?>
 							<?php
-							$p_active = ( $fid === $active_id ) ? 'feedmint-profile-pill is-active' : 'feedmint-profile-pill';
+							$p_active = ( $fid === $active_id ) ? 'feedvane-profile-pill is-active' : 'feedvane-profile-pill';
 							$p_fmt    = 'meta_xml' === $fobj['format'] ? 'META' : ( 'merchant_tsv' === $fobj['format'] ? 'TSV' : 'RSS' );
 							?>
 							<a class="<?php echo esc_attr( $p_active ); ?>" href="<?php echo esc_url( self::tab_url( 'setup', '', array( 'fm_feed' => $fid ) ) ); ?>">
@@ -584,25 +584,25 @@ class Admin {
 						<?php endforeach; ?>
 					</div>
 				</div>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-new-feed-form">
-					<input type="hidden" name="action" value="feedmint_create_feed" />
-					<?php wp_nonce_field( 'feedmint_create_feed_action', 'feedmint_nonce' ); ?>
-					<input type="text" name="feed_name" placeholder="<?php esc_attr_e( 'New feed name...', 'feedmint-for-woocommerce' ); ?>" required />
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedvane-new-feed-form">
+					<input type="hidden" name="action" value="feedvane_create_feed" />
+					<?php wp_nonce_field( 'feedvane_create_feed_action', 'feedvane_nonce' ); ?>
+					<input type="text" name="feed_name" placeholder="<?php esc_attr_e( 'New feed name...', 'feedvane-for-woocommerce' ); ?>" required />
 					<select name="feed_format">
-						<option value="google_rss"><?php esc_html_e( 'Google RSS XML', 'feedmint-for-woocommerce' ); ?></option>
-						<option value="meta_xml"><?php esc_html_e( 'Meta Catalog XML', 'feedmint-for-woocommerce' ); ?></option>
-						<option value="merchant_tsv"><?php esc_html_e( 'Merchant TSV', 'feedmint-for-woocommerce' ); ?></option>
+						<option value="google_rss"><?php esc_html_e( 'Google RSS XML', 'feedvane-for-woocommerce' ); ?></option>
+						<option value="meta_xml"><?php esc_html_e( 'Meta Catalog XML', 'feedvane-for-woocommerce' ); ?></option>
+						<option value="merchant_tsv"><?php esc_html_e( 'Merchant TSV', 'feedvane-for-woocommerce' ); ?></option>
 					</select>
-					<button type="submit" class="button"><?php esc_html_e( '+ Add Feed', 'feedmint-for-woocommerce' ); ?></button>
+					<button type="submit" class="button"><?php esc_html_e( '+ Add Feed', 'feedvane-for-woocommerce' ); ?></button>
 				</form>
 			</div>
 
-			<div class="feedmint-url-box">
-				<span class="feedmint-format-badge"><?php echo esc_html( $fmt_info['label'] ); ?></span>
-				<code class="feedmint-url" id="feedmint-feed-url"><?php echo esc_html( $feed_url ); ?></code>
-				<button type="button" class="button" data-copy-target="feedmint-feed-url"><?php esc_html_e( 'Copy URL', 'feedmint-for-woocommerce' ); ?></button>
+			<div class="feedvane-url-box">
+				<span class="feedvane-format-badge"><?php echo esc_html( $fmt_info['label'] ); ?></span>
+				<code class="feedvane-url" id="feedvane-feed-url"><?php echo esc_html( $feed_url ); ?></code>
+				<button type="button" class="button" data-copy-target="feedvane-feed-url"><?php esc_html_e( 'Copy URL', 'feedvane-for-woocommerce' ); ?></button>
 				<?php if ( $file_exists ) : ?>
-					<a class="button" href="<?php echo esc_url( $feed_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open Feed', 'feedmint-for-woocommerce' ); ?></a>
+					<a class="button" href="<?php echo esc_url( $feed_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open Feed', 'feedvane-for-woocommerce' ); ?></a>
 				<?php endif; ?>
 			</div>
 			<p class="description">
@@ -610,7 +610,7 @@ class Admin {
 				echo esc_html(
 					sprintf(
 						/* translators: 1: tax display mode, 2: ISO currency code, 3: taxonomy count */
-						__( 'Base shop tax display: %1$s | Base currency: %2$s | Bundled Google Taxonomy: %3$d entries. Builds run in 100-product ID-cursor chunks and swap atomically.', 'feedmint-for-woocommerce' ),
+						__( 'Base shop tax display: %1$s | Base currency: %2$s | Bundled Google Taxonomy: %3$d entries. Builds run in 100-product ID-cursor chunks and swap atomically.', 'feedvane-for-woocommerce' ),
 						$tax_display,
 						$env['base_currency'],
 						Taxonomy::count()
@@ -618,258 +618,258 @@ class Admin {
 				);
 				?>
 			</p>
-			<div class="feedmint-action-row">
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-inline-form">
-					<input type="hidden" name="action" value="feedmint_rebuild_feed" />
+			<div class="feedvane-action-row">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedvane-inline-form">
+					<input type="hidden" name="action" value="feedvane_rebuild_feed" />
 					<input type="hidden" name="feed_id" value="<?php echo esc_attr( $profile['id'] ); ?>" />
-					<?php wp_nonce_field( 'feedmint_rebuild_feed_action', 'feedmint_nonce' ); ?>
-					<button type="submit" class="button button-primary feedmint-btn-primary"><?php esc_html_e( 'Rebuild Feed Now', 'feedmint-for-woocommerce' ); ?></button>
+					<?php wp_nonce_field( 'feedvane_rebuild_feed_action', 'feedvane_nonce' ); ?>
+					<button type="submit" class="button button-primary feedvane-btn-primary"><?php esc_html_e( 'Rebuild Feed Now', 'feedvane-for-woocommerce' ); ?></button>
 				</form>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-inline-form">
-					<input type="hidden" name="action" value="feedmint_regenerate_url" />
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedvane-inline-form">
+					<input type="hidden" name="action" value="feedvane_regenerate_url" />
 					<input type="hidden" name="feed_id" value="<?php echo esc_attr( $profile['id'] ); ?>" />
-					<?php wp_nonce_field( 'feedmint_regenerate_url_action', 'feedmint_nonce' ); ?>
-					<button type="submit" class="button"><?php esc_html_e( 'Regenerate URL', 'feedmint-for-woocommerce' ); ?></button>
+					<?php wp_nonce_field( 'feedvane_regenerate_url_action', 'feedvane_nonce' ); ?>
+					<button type="submit" class="button"><?php esc_html_e( 'Regenerate URL', 'feedvane-for-woocommerce' ); ?></button>
 				</form>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-inline-form">
-					<input type="hidden" name="action" value="feedmint_clone_feed" />
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedvane-inline-form">
+					<input type="hidden" name="action" value="feedvane_clone_feed" />
 					<input type="hidden" name="feed_id" value="<?php echo esc_attr( $profile['id'] ); ?>" />
-					<?php wp_nonce_field( 'feedmint_clone_feed_action', 'feedmint_nonce' ); ?>
-					<button type="submit" class="button"><?php esc_html_e( 'Clone Feed', 'feedmint-for-woocommerce' ); ?></button>
+					<?php wp_nonce_field( 'feedvane_clone_feed_action', 'feedvane_nonce' ); ?>
+					<button type="submit" class="button"><?php esc_html_e( 'Clone Feed', 'feedvane-for-woocommerce' ); ?></button>
 				</form>
 				<?php if ( 'default' !== $profile['id'] ) : ?>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-inline-form">
-						<input type="hidden" name="action" value="feedmint_delete_feed" />
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedvane-inline-form">
+						<input type="hidden" name="action" value="feedvane_delete_feed" />
 						<input type="hidden" name="feed_id" value="<?php echo esc_attr( $profile['id'] ); ?>" />
-						<?php wp_nonce_field( 'feedmint_delete_feed_action', 'feedmint_nonce' ); ?>
-						<button type="submit" class="button"><?php esc_html_e( 'Delete Feed', 'feedmint-for-woocommerce' ); ?></button>
+						<?php wp_nonce_field( 'feedvane_delete_feed_action', 'feedvane_nonce' ); ?>
+						<button type="submit" class="button"><?php esc_html_e( 'Delete Feed', 'feedvane-for-woocommerce' ); ?></button>
 					</form>
 				<?php endif; ?>
 			</div>
 		</div>
 
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-card" id="feedmint-profile-form">
-			<input type="hidden" name="action" value="feedmint_save_profile" />
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedvane-card" id="feedvane-profile-form">
+			<input type="hidden" name="action" value="feedvane_save_profile" />
 			<input type="hidden" name="feed_id" id="fm-profile-feed-id" value="<?php echo esc_attr( $profile['id'] ); ?>" />
-			<?php wp_nonce_field( 'feedmint_save_profile_action', 'feedmint_nonce' ); ?>
-			<h2><?php esc_html_e( 'Active Profile: Rules, Title Optimizer & Channels', 'feedmint-for-woocommerce' ); ?></h2>
-			<div class="feedmint-grid-2">
+			<?php wp_nonce_field( 'feedvane_save_profile_action', 'feedvane_nonce' ); ?>
+			<h2><?php esc_html_e( 'Active Profile: Rules, Title Optimizer & Channels', 'feedvane-for-woocommerce' ); ?></h2>
+			<div class="feedvane-grid-2">
 				<div>
-					<label class="feedmint-field-label" for="fm_profile_name"><?php esc_html_e( 'Profile Name', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-field-label" for="fm_profile_name"><?php esc_html_e( 'Profile Name', 'feedvane-for-woocommerce' ); ?></label>
 					<input id="fm_profile_name" type="text" class="regular-text" name="profile_name" value="<?php echo esc_attr( $profile['name'] ); ?>" />
 				</div>
 				<div>
-					<label class="feedmint-field-label" for="fm_profile_format"><?php esc_html_e( 'Output Format', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-field-label" for="fm_profile_format"><?php esc_html_e( 'Output Format', 'feedvane-for-woocommerce' ); ?></label>
 					<select id="fm_profile_format" name="profile_format" <?php disabled( 'default', $profile['id'] ); ?>>
-						<option value="google_rss" <?php selected( $profile['format'], 'google_rss' ); ?>><?php esc_html_e( 'Google Shopping RSS 2.0 XML', 'feedmint-for-woocommerce' ); ?></option>
-						<option value="meta_xml" <?php selected( $profile['format'], 'meta_xml' ); ?>><?php esc_html_e( 'Meta / Facebook / Instagram XML', 'feedmint-for-woocommerce' ); ?></option>
-						<option value="merchant_tsv" <?php selected( $profile['format'], 'merchant_tsv' ); ?>><?php esc_html_e( 'Google / Merchant TSV', 'feedmint-for-woocommerce' ); ?></option>
+						<option value="google_rss" <?php selected( $profile['format'], 'google_rss' ); ?>><?php esc_html_e( 'Google Shopping RSS 2.0 XML', 'feedvane-for-woocommerce' ); ?></option>
+						<option value="meta_xml" <?php selected( $profile['format'], 'meta_xml' ); ?>><?php esc_html_e( 'Meta / Facebook / Instagram XML', 'feedvane-for-woocommerce' ); ?></option>
+						<option value="merchant_tsv" <?php selected( $profile['format'], 'merchant_tsv' ); ?>><?php esc_html_e( 'Google / Merchant TSV', 'feedvane-for-woocommerce' ); ?></option>
 					</select>
 				</div>
 				<div>
-					<label class="feedmint-field-label" for="fm_target_lang"><?php esc_html_e( 'Target Language (i18n Isolated)', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-field-label" for="fm_target_lang"><?php esc_html_e( 'Target Language (i18n Isolated)', 'feedvane-for-woocommerce' ); ?></label>
 					<input id="fm_target_lang" type="text" class="small-text" name="target_language" value="<?php echo esc_attr( $profile['target_language'] ); ?>" placeholder="<?php echo esc_attr( $env['base_language'] ); ?>" />
 				</div>
 				<div>
-					<label class="feedmint-field-label" for="fm_target_curr"><?php esc_html_e( 'Target Currency (ISO-4217)', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-field-label" for="fm_target_curr"><?php esc_html_e( 'Target Currency (ISO-4217)', 'feedvane-for-woocommerce' ); ?></label>
 					<input id="fm_target_curr" type="text" class="small-text" name="target_currency" value="<?php echo esc_attr( $profile['target_currency'] ); ?>" placeholder="<?php echo esc_attr( $env['base_currency'] ); ?>" />
 				</div>
 				<div>
-					<label class="feedmint-field-label" for="fm_shipping_rule"><?php esc_html_e( 'Optional Flat Shipping Rule (CC:Service:Price)', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-field-label" for="fm_shipping_rule"><?php esc_html_e( 'Optional Flat Shipping Rule (CC:Service:Price)', 'feedvane-for-woocommerce' ); ?></label>
 					<input id="fm_shipping_rule" type="text" class="regular-text" name="shipping_rule" value="<?php echo esc_attr( $profile['shipping_rule'] ); ?>" placeholder="US:Standard:4.99" />
 				</div>
 				<div>
-					<label class="feedmint-check-line"><input type="checkbox" name="profile_enabled" value="yes" <?php checked( 'yes', $profile['enabled'] ); ?> /> <?php esc_html_e( 'Include in scheduled Action Scheduler runs', 'feedmint-for-woocommerce' ); ?></label>
-					<label class="feedmint-check-line"><input type="checkbox" name="include_grouped_children" value="yes" <?php checked( 'yes', $profile['include_grouped_children'] ); ?> /> <?php esc_html_e( 'Expand grouped product children (deduplicated)', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-check-line"><input type="checkbox" name="profile_enabled" value="yes" <?php checked( 'yes', $profile['enabled'] ); ?> /> <?php esc_html_e( 'Include in scheduled Action Scheduler runs', 'feedvane-for-woocommerce' ); ?></label>
+					<label class="feedvane-check-line"><input type="checkbox" name="include_grouped_children" value="yes" <?php checked( 'yes', $profile['include_grouped_children'] ); ?> /> <?php esc_html_e( 'Expand grouped product children (deduplicated)', 'feedvane-for-woocommerce' ); ?></label>
 				</div>
 			</div>
 
-			<h3><?php esc_html_e( 'IF/THEN Exclusion Rules', 'feedmint-for-woocommerce' ); ?></h3>
-			<div class="feedmint-grid-2">
+			<h3><?php esc_html_e( 'IF/THEN Exclusion Rules', 'feedvane-for-woocommerce' ); ?></h3>
+			<div class="feedvane-grid-2">
 				<div>
-					<label class="feedmint-field-label" for="fm_excl_cats"><?php esc_html_e( 'Exclude Category IDs (comma-separated)', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-field-label" for="fm_excl_cats"><?php esc_html_e( 'Exclude Category IDs (comma-separated)', 'feedvane-for-woocommerce' ); ?></label>
 					<input id="fm_excl_cats" type="text" class="regular-text" name="exclude_categories" value="<?php echo esc_attr( implode( ',', $rules['exclude_categories'] ) ); ?>" />
 				</div>
 				<div>
-					<label class="feedmint-field-label" for="fm_excl_tags"><?php esc_html_e( 'Exclude Tag Slugs (comma-separated)', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-field-label" for="fm_excl_tags"><?php esc_html_e( 'Exclude Tag Slugs (comma-separated)', 'feedvane-for-woocommerce' ); ?></label>
 					<input id="fm_excl_tags" type="text" class="regular-text" name="exclude_tags" value="<?php echo esc_attr( implode( ',', $rules['exclude_tags'] ) ); ?>" />
 				</div>
 				<div>
-					<label class="feedmint-field-label" for="fm_min_price"><?php esc_html_e( 'Min Price', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-field-label" for="fm_min_price"><?php esc_html_e( 'Min Price', 'feedvane-for-woocommerce' ); ?></label>
 					<input id="fm_min_price" type="number" step="0.01" min="0" class="small-text" name="min_price" value="<?php echo esc_attr( $rules['min_price'] ); ?>" />
-					<label class="feedmint-inline-label" for="fm_max_price"><?php esc_html_e( 'Max Price', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-inline-label" for="fm_max_price"><?php esc_html_e( 'Max Price', 'feedvane-for-woocommerce' ); ?></label>
 					<input id="fm_max_price" type="number" step="0.01" min="0" class="small-text" name="max_price" value="<?php echo esc_attr( $rules['max_price'] ); ?>" />
 				</div>
 				<div>
-					<label class="feedmint-check-line"><input type="checkbox" name="rule_exclude_oos" value="yes" <?php checked( 'yes', $rules['exclude_out_of_stock'] ); ?> /> <?php esc_html_e( 'Exclude out-of-stock items', 'feedmint-for-woocommerce' ); ?></label>
-					<label class="feedmint-check-line"><input type="checkbox" name="rule_exclude_missing_image" value="yes" <?php checked( 'yes', $rules['exclude_missing_image'] ); ?> /> <?php esc_html_e( 'Exclude items missing image', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-check-line"><input type="checkbox" name="rule_exclude_oos" value="yes" <?php checked( 'yes', $rules['exclude_out_of_stock'] ); ?> /> <?php esc_html_e( 'Exclude out-of-stock items', 'feedvane-for-woocommerce' ); ?></label>
+					<label class="feedvane-check-line"><input type="checkbox" name="rule_exclude_missing_image" value="yes" <?php checked( 'yes', $rules['exclude_missing_image'] ); ?> /> <?php esc_html_e( 'Exclude items missing image', 'feedvane-for-woocommerce' ); ?></label>
 				</div>
 			</div>
 
-			<h3><?php esc_html_e( 'Title Optimizer & Auto Custom Labels', 'feedmint-for-woocommerce' ); ?></h3>
-			<div class="feedmint-grid-2">
+			<h3><?php esc_html_e( 'Title Optimizer & Auto Custom Labels', 'feedvane-for-woocommerce' ); ?></h3>
+			<div class="feedvane-grid-2">
 				<div>
-					<label class="feedmint-field-label" for="fm_title_template"><?php esc_html_e( 'Title Template', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-field-label" for="fm_title_template"><?php esc_html_e( 'Title Template', 'feedvane-for-woocommerce' ); ?></label>
 					<input id="fm_title_template" type="text" class="large-text" name="title_template" value="<?php echo esc_attr( $topt['template'] ); ?>" placeholder="{brand} {title} {color} {size}" />
-					<p class="description"><?php esc_html_e( 'Tokens: {title}, {brand}, {color}, {size}, {sku}', 'feedmint-for-woocommerce' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Tokens: {title}, {brand}, {color}, {size}, {sku}', 'feedvane-for-woocommerce' ); ?></p>
 				</div>
 				<div>
-					<label class="feedmint-check-line"><input type="checkbox" name="dedupe_brand" value="yes" <?php checked( 'yes', $topt['dedupe_brand'] ); ?> /> <?php esc_html_e( 'Smart brand de-duplication', 'feedmint-for-woocommerce' ); ?></label>
-					<label class="feedmint-check-line"><input type="checkbox" name="strip_promo" value="yes" <?php checked( 'yes', $topt['strip_promo'] ); ?> /> <?php esc_html_e( 'Strip GMC promo phrases (free shipping, 50% off, clearance...)', 'feedmint-for-woocommerce' ); ?></label>
-					<label class="feedmint-check-line"><input type="checkbox" name="fix_all_caps" value="yes" <?php checked( 'yes', $topt['fix_all_caps'] ); ?> /> <?php esc_html_e( 'Convert ALL CAPS titles to Title Case', 'feedmint-for-woocommerce' ); ?></label>
+					<label class="feedvane-check-line"><input type="checkbox" name="dedupe_brand" value="yes" <?php checked( 'yes', $topt['dedupe_brand'] ); ?> /> <?php esc_html_e( 'Smart brand de-duplication', 'feedvane-for-woocommerce' ); ?></label>
+					<label class="feedvane-check-line"><input type="checkbox" name="strip_promo" value="yes" <?php checked( 'yes', $topt['strip_promo'] ); ?> /> <?php esc_html_e( 'Strip GMC promo phrases (free shipping, 50% off, clearance...)', 'feedvane-for-woocommerce' ); ?></label>
+					<label class="feedvane-check-line"><input type="checkbox" name="fix_all_caps" value="yes" <?php checked( 'yes', $topt['fix_all_caps'] ); ?> /> <?php esc_html_e( 'Convert ALL CAPS titles to Title Case', 'feedvane-for-woocommerce' ); ?></label>
 				</div>
 				<div>
-					<span class="feedmint-field-label"><?php esc_html_e( 'Price Tier Auto Label', 'feedmint-for-woocommerce' ); ?></span>
-					<div class="feedmint-subfields-row">
-						<div class="feedmint-subfield">
-							<label class="feedmint-sub-label" for="fm_price_tier_slot"><?php esc_html_e( 'Label Slot', 'feedmint-for-woocommerce' ); ?></label>
+					<span class="feedvane-field-label"><?php esc_html_e( 'Price Tier Auto Label', 'feedvane-for-woocommerce' ); ?></span>
+					<div class="feedvane-subfields-row">
+						<div class="feedvane-subfield">
+							<label class="feedvane-sub-label" for="fm_price_tier_slot"><?php esc_html_e( 'Label Slot', 'feedvane-for-woocommerce' ); ?></label>
 							<select id="fm_price_tier_slot" name="price_tier_slot">
 								<?php foreach ( $slots as $sv => $sl ) : ?>
 									<option value="<?php echo esc_attr( $sv ); ?>" <?php selected( $albl['price_tier_slot'], $sv ); ?>><?php echo esc_html( $sl ); ?></option>
 								<?php endforeach; ?>
 							</select>
 						</div>
-						<div class="feedmint-subfield">
-							<label class="feedmint-sub-label" for="fm_high_ticket_min"><?php esc_html_e( 'High-Ticket Min', 'feedmint-for-woocommerce' ); ?></label>
+						<div class="feedvane-subfield">
+							<label class="feedvane-sub-label" for="fm_high_ticket_min"><?php esc_html_e( 'High-Ticket Min', 'feedvane-for-woocommerce' ); ?></label>
 							<input id="fm_high_ticket_min" type="number" step="0.01" class="small-text" name="high_ticket_min" value="<?php echo esc_attr( (string) $albl['high_ticket_min'] ); ?>" />
 						</div>
-						<div class="feedmint-subfield">
-							<label class="feedmint-sub-label" for="fm_mid_tier_min"><?php esc_html_e( 'Mid-Tier Min', 'feedmint-for-woocommerce' ); ?></label>
+						<div class="feedvane-subfield">
+							<label class="feedvane-sub-label" for="fm_mid_tier_min"><?php esc_html_e( 'Mid-Tier Min', 'feedvane-for-woocommerce' ); ?></label>
 							<input id="fm_mid_tier_min" type="number" step="0.01" class="small-text" name="mid_tier_min" value="<?php echo esc_attr( (string) $albl['mid_tier_min'] ); ?>" />
 						</div>
 					</div>
 				</div>
 				<div>
-					<span class="feedmint-field-label"><?php esc_html_e( 'On-Sale & Low-Stock Auto Labels', 'feedmint-for-woocommerce' ); ?></span>
-					<div class="feedmint-subfields-row">
-						<div class="feedmint-subfield">
-							<label class="feedmint-sub-label" for="fm_on_sale_slot"><?php esc_html_e( 'On-Sale Slot', 'feedmint-for-woocommerce' ); ?></label>
+					<span class="feedvane-field-label"><?php esc_html_e( 'On-Sale & Low-Stock Auto Labels', 'feedvane-for-woocommerce' ); ?></span>
+					<div class="feedvane-subfields-row">
+						<div class="feedvane-subfield">
+							<label class="feedvane-sub-label" for="fm_on_sale_slot"><?php esc_html_e( 'On-Sale Slot', 'feedvane-for-woocommerce' ); ?></label>
 							<select id="fm_on_sale_slot" name="on_sale_slot">
 								<?php foreach ( $slots as $sv => $sl ) : ?>
 									<option value="<?php echo esc_attr( $sv ); ?>" <?php selected( $albl['on_sale_slot'], $sv ); ?>><?php echo esc_html( $sl ); ?></option>
 								<?php endforeach; ?>
 							</select>
 						</div>
-						<div class="feedmint-subfield">
-							<label class="feedmint-sub-label" for="fm_low_stock_slot"><?php esc_html_e( 'Low-Stock Slot', 'feedmint-for-woocommerce' ); ?></label>
+						<div class="feedvane-subfield">
+							<label class="feedvane-sub-label" for="fm_low_stock_slot"><?php esc_html_e( 'Low-Stock Slot', 'feedvane-for-woocommerce' ); ?></label>
 							<select id="fm_low_stock_slot" name="low_stock_slot">
 								<?php foreach ( $slots as $sv => $sl ) : ?>
 									<option value="<?php echo esc_attr( $sv ); ?>" <?php selected( $albl['low_stock_slot'], $sv ); ?>><?php echo esc_html( $sl ); ?></option>
 								<?php endforeach; ?>
 							</select>
 						</div>
-						<div class="feedmint-subfield">
-							<label class="feedmint-sub-label" for="fm_low_stock_threshold"><?php esc_html_e( 'Low-Stock Threshold', 'feedmint-for-woocommerce' ); ?></label>
+						<div class="feedvane-subfield">
+							<label class="feedvane-sub-label" for="fm_low_stock_threshold"><?php esc_html_e( 'Low-Stock Threshold', 'feedvane-for-woocommerce' ); ?></label>
 							<input id="fm_low_stock_threshold" type="number" min="0" class="small-text" name="low_stock_threshold" value="<?php echo esc_attr( (string) $albl['low_stock_threshold'] ); ?>" />
 						</div>
 					</div>
 				</div>
 			</div>
 
-			<div class="feedmint-action-row">
-				<button type="submit" class="button button-primary feedmint-btn-primary"><?php esc_html_e( 'Save Profile Rules', 'feedmint-for-woocommerce' ); ?></button>
-				<button type="button" class="button" id="feedmint-preview-rules-btn"><?php esc_html_e( 'Preview 3 Products', 'feedmint-for-woocommerce' ); ?></button>
+			<div class="feedvane-action-row">
+				<button type="submit" class="button button-primary feedvane-btn-primary"><?php esc_html_e( 'Save Profile Rules', 'feedvane-for-woocommerce' ); ?></button>
+				<button type="button" class="button" id="feedvane-preview-rules-btn"><?php esc_html_e( 'Preview 3 Products', 'feedvane-for-woocommerce' ); ?></button>
 			</div>
-			<div id="feedmint-rules-preview-box" class="feedmint-preview-box" hidden></div>
+			<div id="feedvane-rules-preview-box" class="feedvane-preview-box" hidden></div>
 		</form>
 
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-card">
-			<input type="hidden" name="action" value="feedmint_save_settings" />
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedvane-card">
+			<input type="hidden" name="action" value="feedvane_save_settings" />
 			<input type="hidden" name="active_feed" value="<?php echo esc_attr( $profile['id'] ); ?>" />
-			<?php wp_nonce_field( 'feedmint_save_settings_action', 'feedmint_nonce' ); ?>
-			<h2><?php esc_html_e( 'Global Defaults, Category Mapping & Opt-In Storefront Tools', 'feedmint-for-woocommerce' ); ?></h2>
+			<?php wp_nonce_field( 'feedvane_save_settings_action', 'feedvane_nonce' ); ?>
+			<h2><?php esc_html_e( 'Global Defaults, Category Mapping & Opt-In Storefront Tools', 'feedvane-for-woocommerce' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Enable Primary Feed', 'feedmint-for-woocommerce' ); ?></th>
+					<th scope="row"><?php esc_html_e( 'Enable Primary Feed', 'feedvane-for-woocommerce' ); ?></th>
 					<td>
 						<label>
 							<input type="checkbox" name="feed_enabled" value="yes" <?php checked( 'yes', $settings['feed_enabled'] ); ?> />
-							<?php esc_html_e( 'Allow scheduled Action Scheduler builds', 'feedmint-for-woocommerce' ); ?>
+							<?php esc_html_e( 'Allow scheduled Action Scheduler builds', 'feedvane-for-woocommerce' ); ?>
 						</label>
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="fm_schedule"><?php esc_html_e( 'Rebuild Schedule', 'feedmint-for-woocommerce' ); ?></label></th>
+					<th scope="row"><label for="fm_schedule"><?php esc_html_e( 'Rebuild Schedule', 'feedvane-for-woocommerce' ); ?></label></th>
 					<td>
 						<select id="fm_schedule" name="schedule">
-							<option value="hourly" <?php selected( 'hourly', $settings['schedule'] ); ?>><?php esc_html_e( 'Hourly', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="twicedaily" <?php selected( 'twicedaily', $settings['schedule'] ); ?>><?php esc_html_e( 'Twice Daily', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="daily" <?php selected( 'daily', $settings['schedule'] ); ?>><?php esc_html_e( 'Daily', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="manual" <?php selected( 'manual', $settings['schedule'] ); ?>><?php esc_html_e( 'Manual Only', 'feedmint-for-woocommerce' ); ?></option>
+							<option value="hourly" <?php selected( 'hourly', $settings['schedule'] ); ?>><?php esc_html_e( 'Hourly', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="twicedaily" <?php selected( 'twicedaily', $settings['schedule'] ); ?>><?php esc_html_e( 'Twice Daily', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="daily" <?php selected( 'daily', $settings['schedule'] ); ?>><?php esc_html_e( 'Daily', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="manual" <?php selected( 'manual', $settings['schedule'] ); ?>><?php esc_html_e( 'Manual Only', 'feedvane-for-woocommerce' ); ?></option>
 						</select>
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="fm_default_brand"><?php esc_html_e( 'Default Brand', 'feedmint-for-woocommerce' ); ?></label></th>
+					<th scope="row"><label for="fm_default_brand"><?php esc_html_e( 'Default Brand', 'feedvane-for-woocommerce' ); ?></label></th>
 					<td><input id="fm_default_brand" type="text" class="regular-text" name="default_brand" value="<?php echo esc_attr( $settings['default_brand'] ); ?>" /></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="fm_default_condition"><?php esc_html_e( 'Default Condition', 'feedmint-for-woocommerce' ); ?></label></th>
+					<th scope="row"><label for="fm_default_condition"><?php esc_html_e( 'Default Condition', 'feedvane-for-woocommerce' ); ?></label></th>
 					<td>
 						<select id="fm_default_condition" name="default_condition">
-							<option value="new" <?php selected( 'new', $settings['default_condition'] ); ?>><?php esc_html_e( 'New', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="refurbished" <?php selected( 'refurbished', $settings['default_condition'] ); ?>><?php esc_html_e( 'Refurbished', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="used" <?php selected( 'used', $settings['default_condition'] ); ?>><?php esc_html_e( 'Used', 'feedmint-for-woocommerce' ); ?></option>
+							<option value="new" <?php selected( 'new', $settings['default_condition'] ); ?>><?php esc_html_e( 'New', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="refurbished" <?php selected( 'refurbished', $settings['default_condition'] ); ?>><?php esc_html_e( 'Refurbished', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="used" <?php selected( 'used', $settings['default_condition'] ); ?>><?php esc_html_e( 'Used', 'feedvane-for-woocommerce' ); ?></option>
 						</select>
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="fm_default_gcat"><?php esc_html_e( 'Default Google Product Category', 'feedmint-for-woocommerce' ); ?></label></th>
+					<th scope="row"><label for="fm_default_gcat"><?php esc_html_e( 'Default Google Product Category', 'feedvane-for-woocommerce' ); ?></label></th>
 					<td>
-						<input id="fm_default_gcat" type="text" class="large-text feedmint-tax-input" data-feedmint-taxonomy-picker="1" autocomplete="off" name="default_google_category" value="<?php echo esc_attr( $settings['default_google_category'] ); ?>" placeholder="<?php esc_attr_e( 'Search 5,595 Google taxonomy entries by ID or keyword...', 'feedmint-for-woocommerce' ); ?>" />
+						<input id="fm_default_gcat" type="text" class="large-text feedvane-tax-input" data-feedvane-taxonomy-picker="1" autocomplete="off" name="default_google_category" value="<?php echo esc_attr( $settings['default_google_category'] ); ?>" placeholder="<?php esc_attr_e( 'Search 5,595 Google taxonomy entries by ID or keyword...', 'feedvane-for-woocommerce' ); ?>" />
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Default Apparel Fallbacks', 'feedmint-for-woocommerce' ); ?></th>
+					<th scope="row"><?php esc_html_e( 'Default Apparel Fallbacks', 'feedvane-for-woocommerce' ); ?></th>
 					<td>
 						<select name="default_gender">
-							<option value=""><?php esc_html_e( 'Gender: None', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="male" <?php selected( 'male', $settings['default_gender'] ); ?>><?php esc_html_e( 'Male', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="female" <?php selected( 'female', $settings['default_gender'] ); ?>><?php esc_html_e( 'Female', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="unisex" <?php selected( 'unisex', $settings['default_gender'] ); ?>><?php esc_html_e( 'Unisex', 'feedmint-for-woocommerce' ); ?></option>
+							<option value=""><?php esc_html_e( 'Gender: None', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="male" <?php selected( 'male', $settings['default_gender'] ); ?>><?php esc_html_e( 'Male', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="female" <?php selected( 'female', $settings['default_gender'] ); ?>><?php esc_html_e( 'Female', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="unisex" <?php selected( 'unisex', $settings['default_gender'] ); ?>><?php esc_html_e( 'Unisex', 'feedvane-for-woocommerce' ); ?></option>
 						</select>
 						<select name="default_age_group">
-							<option value=""><?php esc_html_e( 'Age Group: None', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="newborn" <?php selected( 'newborn', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Newborn', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="infant" <?php selected( 'infant', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Infant', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="toddler" <?php selected( 'toddler', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Toddler', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="kids" <?php selected( 'kids', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Kids', 'feedmint-for-woocommerce' ); ?></option>
-							<option value="adult" <?php selected( 'adult', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Adult', 'feedmint-for-woocommerce' ); ?></option>
+							<option value=""><?php esc_html_e( 'Age Group: None', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="newborn" <?php selected( 'newborn', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Newborn', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="infant" <?php selected( 'infant', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Infant', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="toddler" <?php selected( 'toddler', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Toddler', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="kids" <?php selected( 'kids', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Kids', 'feedvane-for-woocommerce' ); ?></option>
+							<option value="adult" <?php selected( 'adult', $settings['default_age_group'] ); ?>><?php esc_html_e( 'Adult', 'feedvane-for-woocommerce' ); ?></option>
 						</select>
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="fm_default_ship"><?php esc_html_e( 'Default Shipping Rule', 'feedmint-for-woocommerce' ); ?></label></th>
+					<th scope="row"><label for="fm_default_ship"><?php esc_html_e( 'Default Shipping Rule', 'feedvane-for-woocommerce' ); ?></label></th>
 					<td><input id="fm_default_ship" type="text" class="regular-text" name="default_shipping_rule" value="<?php echo esc_attr( $settings['default_shipping_rule'] ); ?>" placeholder="US:Standard:4.99" /></td>
 				</tr>
 				<tr>
-					<th scope="row"><?php esc_html_e( 'MPN & Stock Fallbacks', 'feedmint-for-woocommerce' ); ?></th>
+					<th scope="row"><?php esc_html_e( 'MPN & Stock Fallbacks', 'feedvane-for-woocommerce' ); ?></th>
 					<td>
-						<label class="feedmint-check-line"><input type="checkbox" name="mpn_fallback_sku" value="yes" <?php checked( 'yes', $settings['mpn_fallback_sku'] ); ?> /> <?php esc_html_e( 'Use product SKU as g:mpn when _feedmint_mpn is empty', 'feedmint-for-woocommerce' ); ?></label>
-						<label class="feedmint-check-line"><input type="checkbox" name="exclude_out_of_stock" value="yes" <?php checked( 'yes', $settings['exclude_out_of_stock'] ); ?> /> <?php esc_html_e( 'Exclude out-of-stock items globally (legacy default)', 'feedmint-for-woocommerce' ); ?></label>
+						<label class="feedvane-check-line"><input type="checkbox" name="mpn_fallback_sku" value="yes" <?php checked( 'yes', $settings['mpn_fallback_sku'] ); ?> /> <?php esc_html_e( 'Use product SKU as g:mpn when _feedvane_mpn is empty', 'feedvane-for-woocommerce' ); ?></label>
+						<label class="feedvane-check-line"><input type="checkbox" name="exclude_out_of_stock" value="yes" <?php checked( 'yes', $settings['exclude_out_of_stock'] ); ?> /> <?php esc_html_e( 'Exclude out-of-stock items globally (legacy default)', 'feedvane-for-woocommerce' ); ?></label>
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Opt-In Storefront Schema Fixer (OFF by default)', 'feedmint-for-woocommerce' ); ?></th>
+					<th scope="row"><?php esc_html_e( 'Opt-In Storefront Schema Fixer (OFF by default)', 'feedvane-for-woocommerce' ); ?></th>
 					<td>
-						<label class="feedmint-check-line"><input type="checkbox" name="fix_variation_jsonld" value="yes" <?php checked( 'yes', $settings['fix_variation_jsonld'] ); ?> /> <?php esc_html_e( 'Fix variable product ?attribute_* WooCommerce JSON-LD offer price, stock, SKU, and GTIN', 'feedmint-for-woocommerce' ); ?></label>
-						<label class="feedmint-check-line"><input type="checkbox" name="dedupe_product_schema" value="yes" <?php checked( 'yes', $settings['dedupe_product_schema'] ); ?> /> <?php esc_html_e( 'Suppress duplicate WooCommerce Product schema when Yoast SEO or Rank Math outputs Product schema', 'feedmint-for-woocommerce' ); ?></label>
-						<label class="feedmint-check-line"><input type="checkbox" name="auto_purge_cache" value="yes" <?php checked( 'yes', $settings['auto_purge_cache'] ); ?> /> <?php esc_html_e( 'Auto-purge detected page cache when products or variations update', 'feedmint-for-woocommerce' ); ?></label>
-						<p class="feedmint-action-row">
-							<button type="button" class="button" data-feedmint-purge-cache="1"><?php esc_html_e( 'Purge Store Cache Now', 'feedmint-for-woocommerce' ); ?></button>
-							<span class="feedmint-live-status" id="feedmint-cache-status"></span>
+						<label class="feedvane-check-line"><input type="checkbox" name="fix_variation_jsonld" value="yes" <?php checked( 'yes', $settings['fix_variation_jsonld'] ); ?> /> <?php esc_html_e( 'Fix variable product ?attribute_* WooCommerce JSON-LD offer price, stock, SKU, and GTIN', 'feedvane-for-woocommerce' ); ?></label>
+						<label class="feedvane-check-line"><input type="checkbox" name="dedupe_product_schema" value="yes" <?php checked( 'yes', $settings['dedupe_product_schema'] ); ?> /> <?php esc_html_e( 'Suppress duplicate WooCommerce Product schema when Yoast SEO or Rank Math outputs Product schema', 'feedvane-for-woocommerce' ); ?></label>
+						<label class="feedvane-check-line"><input type="checkbox" name="auto_purge_cache" value="yes" <?php checked( 'yes', $settings['auto_purge_cache'] ); ?> /> <?php esc_html_e( 'Auto-purge detected page cache when products or variations update', 'feedvane-for-woocommerce' ); ?></label>
+						<p class="feedvane-action-row">
+							<button type="button" class="button" data-feedvane-purge-cache="1"><?php esc_html_e( 'Purge Store Cache Now', 'feedvane-for-woocommerce' ); ?></button>
+							<span class="feedvane-live-status" id="feedvane-cache-status"></span>
 						</p>
 					</td>
 				</tr>
 			</table>
 
 			<?php if ( is_array( $terms ) && ! empty( $terms ) && ! is_wp_error( $terms ) ) : ?>
-				<h3><?php esc_html_e( 'WooCommerce Category -> Google Product Category Mapping', 'feedmint-for-woocommerce' ); ?></h3>
-				<table class="widefat striped feedmint-table">
+				<h3><?php esc_html_e( 'WooCommerce Category -> Google Product Category Mapping', 'feedvane-for-woocommerce' ); ?></h3>
+				<table class="widefat striped feedvane-table">
 					<thead>
 						<tr>
-							<th><?php esc_html_e( 'WooCommerce Category', 'feedmint-for-woocommerce' ); ?></th>
-							<th><?php esc_html_e( 'Google Product Category (AJAX Search)', 'feedmint-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'WooCommerce Category', 'feedvane-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Google Product Category (AJAX Search)', 'feedvane-for-woocommerce' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -877,7 +877,7 @@ class Admin {
 							<tr>
 								<td><?php echo esc_html( $term->name ); ?></td>
 								<td>
-									<input type="text" class="large-text feedmint-tax-input" data-feedmint-taxonomy-picker="1" autocomplete="off" name="category_map[<?php echo esc_attr( (string) $term->term_id ); ?>]" value="<?php echo esc_attr( isset( $cat_map[ $term->term_id ] ) ? $cat_map[ $term->term_id ] : '' ); ?>" placeholder="<?php esc_attr_e( 'Type keyword or ID...', 'feedmint-for-woocommerce' ); ?>" />
+									<input type="text" class="large-text feedvane-tax-input" data-feedvane-taxonomy-picker="1" autocomplete="off" name="category_map[<?php echo esc_attr( (string) $term->term_id ); ?>]" value="<?php echo esc_attr( isset( $cat_map[ $term->term_id ] ) ? $cat_map[ $term->term_id ] : '' ); ?>" placeholder="<?php esc_attr_e( 'Type keyword or ID...', 'feedvane-for-woocommerce' ); ?>" />
 								</td>
 							</tr>
 						<?php endforeach; ?>
@@ -886,7 +886,7 @@ class Admin {
 			<?php endif; ?>
 
 			<p class="submit">
-				<button type="submit" class="button button-primary feedmint-btn-primary"><?php esc_html_e( 'Save Settings', 'feedmint-for-woocommerce' ); ?></button>
+				<button type="submit" class="button button-primary feedvane-btn-primary"><?php esc_html_e( 'Save Settings', 'feedvane-for-woocommerce' ); ?></button>
 			</p>
 		</form>
 		<?php
@@ -899,46 +899,46 @@ class Admin {
 		$report = Local_Auditor::get_last_report();
 		if ( ! $report ) {
 			?>
-			<div class="feedmint-card">
-				<h2><?php esc_html_e( 'Local Pre-Flight Audit', 'feedmint-for-woocommerce' ); ?></h2>
-				<p><?php esc_html_e( 'No local audit report yet. Click "Rebuild Feed Now" in Tab 1 to generate your XML feed and calculate your 0-100 GMC Readiness Score.', 'feedmint-for-woocommerce' ); ?></p>
+			<div class="feedvane-card">
+				<h2><?php esc_html_e( 'Local Pre-Flight Audit', 'feedvane-for-woocommerce' ); ?></h2>
+				<p><?php esc_html_e( 'No local audit report yet. Click "Rebuild Feed Now" in Tab 1 to generate your XML feed and calculate your 0-100 GMC Readiness Score.', 'feedvane-for-woocommerce' ); ?></p>
 			</div>
 			<?php
 			return;
 		}
 		?>
-		<div class="feedmint-metrics">
-			<div class="feedmint-metric feedmint-metric-score">
-				<?php $score_formula_tip = __( 'Clean SKU = 1.0, Warning-only SKU = 0.7, Critical SKU = 0.0. Score = round(sum / checked * 100).', 'feedmint-for-woocommerce' ); ?>
-				<span class="feedmint-metric-label feedmint-metric-label-with-tip">
-					<span><?php esc_html_e( 'GMC Readiness Score', 'feedmint-for-woocommerce' ); ?></span>
-					<span class="feedmint-info-tip" tabindex="0" role="img" title="<?php echo esc_attr( $score_formula_tip ); ?>" aria-label="<?php echo esc_attr( $score_formula_tip ); ?>">
+		<div class="feedvane-metrics">
+			<div class="feedvane-metric feedvane-metric-score">
+				<?php $score_formula_tip = __( 'Clean SKU = 1.0, Warning-only SKU = 0.7, Critical SKU = 0.0. Score = round(sum / checked * 100).', 'feedvane-for-woocommerce' ); ?>
+				<span class="feedvane-metric-label feedvane-metric-label-with-tip">
+					<span><?php esc_html_e( 'GMC Readiness Score', 'feedvane-for-woocommerce' ); ?></span>
+					<span class="feedvane-info-tip" tabindex="0" role="img" title="<?php echo esc_attr( $score_formula_tip ); ?>" aria-label="<?php echo esc_attr( $score_formula_tip ); ?>">
 						<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
 					</span>
 				</span>
 				<strong><?php echo esc_html( (string) $report['score'] ); ?>/100</strong>
 			</div>
-			<div class="feedmint-metric">
-				<span class="feedmint-metric-label"><?php esc_html_e( 'SKUs Checked', 'feedmint-for-woocommerce' ); ?></span>
+			<div class="feedvane-metric">
+				<span class="feedvane-metric-label"><?php esc_html_e( 'SKUs Checked', 'feedvane-for-woocommerce' ); ?></span>
 				<strong><?php echo esc_html( (string) $report['checked'] ); ?></strong>
 			</div>
-			<div class="feedmint-metric feedmint-metric-critical">
-				<span class="feedmint-metric-label"><?php esc_html_e( 'Critical Findings', 'feedmint-for-woocommerce' ); ?></span>
+			<div class="feedvane-metric feedvane-metric-critical">
+				<span class="feedvane-metric-label"><?php esc_html_e( 'Critical Findings', 'feedvane-for-woocommerce' ); ?></span>
 				<strong><?php echo esc_html( (string) $report['critical_count'] ); ?></strong>
 			</div>
-			<div class="feedmint-metric feedmint-metric-warning">
-				<span class="feedmint-metric-label"><?php esc_html_e( 'Warning Findings', 'feedmint-for-woocommerce' ); ?></span>
+			<div class="feedvane-metric feedvane-metric-warning">
+				<span class="feedvane-metric-label"><?php esc_html_e( 'Warning Findings', 'feedvane-for-woocommerce' ); ?></span>
 				<strong><?php echo esc_html( (string) $report['warning_count'] ); ?></strong>
 			</div>
 		</div>
 
 		<?php if ( ! empty( $report['truncated'] ) ) : ?>
-			<div class="feedmint-inline-banner feedmint-warn-banner">
+			<div class="feedvane-inline-banner feedvane-warn-banner">
 				<?php
 				echo esc_html(
 					sprintf(
 						/* translators: %d: maximum stored rows */
-						__( 'Stored local table capped at %d flagged rows to prevent wp_options bloat.', 'feedmint-for-woocommerce' ),
+						__( 'Stored local table capped at %d flagged rows to prevent wp_options bloat.', 'feedvane-for-woocommerce' ),
 						(int) $report['max_stored']
 					)
 				);
@@ -946,24 +946,24 @@ class Admin {
 			</div>
 		<?php endif; ?>
 
-		<div class="feedmint-card">
-			<div class="feedmint-filter-row">
-				<button type="button" class="button button-primary feedmint-btn-primary" data-issue-filter="all"><?php esc_html_e( 'All', 'feedmint-for-woocommerce' ); ?></button>
-				<button type="button" class="button" data-issue-filter="critical"><?php esc_html_e( 'Critical', 'feedmint-for-woocommerce' ); ?></button>
-				<button type="button" class="button" data-issue-filter="warning"><?php esc_html_e( 'Warning', 'feedmint-for-woocommerce' ); ?></button>
-				<a href="<?php echo esc_url( self::tab_url( 'bulk', '', array( 'fm_filter' => 'flagged' ) ) ); ?>" class="button"><?php esc_html_e( 'Fix in Bulk Fixer', 'feedmint-for-woocommerce' ); ?></a>
+		<div class="feedvane-card">
+			<div class="feedvane-filter-row">
+				<button type="button" class="button button-primary feedvane-btn-primary" data-issue-filter="all"><?php esc_html_e( 'All', 'feedvane-for-woocommerce' ); ?></button>
+				<button type="button" class="button" data-issue-filter="critical"><?php esc_html_e( 'Critical', 'feedvane-for-woocommerce' ); ?></button>
+				<button type="button" class="button" data-issue-filter="warning"><?php esc_html_e( 'Warning', 'feedvane-for-woocommerce' ); ?></button>
+				<a href="<?php echo esc_url( self::tab_url( 'bulk', '', array( 'fm_filter' => 'flagged' ) ) ); ?>" class="button"><?php esc_html_e( 'Fix in Bulk Fixer', 'feedvane-for-woocommerce' ); ?></a>
 			</div>
 			<?php if ( empty( $report['issues'] ) ) : ?>
-				<p><?php esc_html_e( 'Zero local static issues detected across checked SKUs.', 'feedmint-for-woocommerce' ); ?></p>
+				<p><?php esc_html_e( 'Zero local static issues detected across checked SKUs.', 'feedvane-for-woocommerce' ); ?></p>
 			<?php else : ?>
-				<table class="widefat striped feedmint-table" id="feedmint-preflight-table">
+				<table class="widefat striped feedvane-table" id="feedvane-preflight-table">
 					<thead>
 						<tr>
-							<th><?php esc_html_e( 'Severity', 'feedmint-for-woocommerce' ); ?></th>
-							<th><?php esc_html_e( 'SKU / ID', 'feedmint-for-woocommerce' ); ?></th>
-							<th><?php esc_html_e( 'Code', 'feedmint-for-woocommerce' ); ?></th>
-							<th><?php esc_html_e( 'Finding & Fix Hint', 'feedmint-for-woocommerce' ); ?></th>
-							<th><?php esc_html_e( 'Action', 'feedmint-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Severity', 'feedvane-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'SKU / ID', 'feedvane-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Code', 'feedvane-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Finding & Fix Hint', 'feedvane-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Action', 'feedvane-for-woocommerce' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -973,16 +973,16 @@ class Admin {
 							$bulk_flt  = 'APPAREL_MISSING_REQUIRED_ATTR' === $issue['code'] ? 'apparel_missing' : ( 'INVALID_GTIN' === $issue['code'] ? 'invalid_gtin' : 'flagged' );
 							?>
 							<tr data-severity="<?php echo esc_attr( $issue['severity'] ); ?>">
-								<td><span class="feedmint-badge feedmint-badge-<?php echo esc_attr( $issue['severity'] ); ?>"><?php echo esc_html( strtoupper( $issue['severity'] ) ); ?></span></td>
+								<td><span class="feedvane-badge feedvane-badge-<?php echo esc_attr( $issue['severity'] ); ?>"><?php echo esc_html( strtoupper( $issue['severity'] ) ); ?></span></td>
 								<td><?php echo esc_html( $issue['item_id'] ); ?><br /><small><?php echo esc_html( $issue['title'] ); ?></small></td>
 								<td><code><?php echo esc_html( $issue['code'] ); ?></code></td>
 								<td><?php echo esc_html( $issue['message'] ); ?><br /><small><?php echo esc_html( $issue['hint'] ); ?></small></td>
-								<td class="feedmint-col-actions">
-									<div class="feedmint-row-actions">
+								<td class="feedvane-col-actions">
+									<div class="feedvane-row-actions">
 										<?php if ( $edit_link ) : ?>
-											<a href="<?php echo esc_url( $edit_link ); ?>" class="button button-small"><?php esc_html_e( 'Edit', 'feedmint-for-woocommerce' ); ?></a>
+											<a href="<?php echo esc_url( $edit_link ); ?>" class="button button-small"><?php esc_html_e( 'Edit', 'feedvane-for-woocommerce' ); ?></a>
 										<?php endif; ?>
-										<a href="<?php echo esc_url( self::tab_url( 'bulk', '', array( 'fm_filter' => $bulk_flt ) ) ); ?>" class="button button-small"><?php esc_html_e( 'Bulk Fix', 'feedmint-for-woocommerce' ); ?></a>
+										<a href="<?php echo esc_url( self::tab_url( 'bulk', '', array( 'fm_filter' => $bulk_flt ) ) ); ?>" class="button button-small"><?php esc_html_e( 'Bulk Fix', 'feedvane-for-woocommerce' ); ?></a>
 									</div>
 								</td>
 							</tr>
@@ -1002,31 +1002,31 @@ class Admin {
 		$verify_token = Settings::get_effective_verify_token();
 		$last_cloud   = Cloud_Bridge::get_last_report();
 		?>
-		<div class="feedmint-card feedmint-card-accent">
-			<h2><?php esc_html_e( 'Opt-In Live URL & Store Trust Audit (Cloud)', 'feedmint-for-woocommerce' ); ?></h2>
-			<p class="feedmint-consent">
-				<strong><?php esc_html_e( 'Off by default — privacy disclosure:', 'feedmint-for-woocommerce' ); ?></strong>
-				<?php esc_html_e( 'Nothing is ever sent automatically on activation, cron, or page load. Only when you click "Run Free 20-SKU Live Check" below does your store send its public XML feed URL (and optional store-scoped token) to https://feedmint.xianyuhouse.site to compare live cached product HTML, JSON-LD schema, availability, image health, and up to 6 public storefront policy/contact pages against GMC rules. Zero customer PII, zero order data, and zero wp-admin credentials are transmitted.', 'feedmint-for-woocommerce' ); ?>
+		<div class="feedvane-card feedvane-card-accent">
+			<h2><?php esc_html_e( 'Opt-In Live URL & Store Trust Audit (Cloud)', 'feedvane-for-woocommerce' ); ?></h2>
+			<p class="feedvane-consent">
+				<strong><?php esc_html_e( 'Off by default — privacy disclosure:', 'feedvane-for-woocommerce' ); ?></strong>
+				<?php esc_html_e( 'Nothing is ever sent automatically on activation, cron, or page load. Only when you click "Run Free 20-SKU Live Check" below does your store send its public XML feed URL (and optional store-scoped token) to https://feedvane.xianyuhouse.site to compare live cached product HTML, JSON-LD schema, availability, image health, and up to 6 public storefront policy/contact pages against GMC rules. Zero customer PII, zero order data, and zero wp-admin credentials are transmitted.', 'feedvane-for-woocommerce' ); ?>
 			</p>
 			<p>
-				<?php esc_html_e( 'Every local WooCommerce plugin feature stays 100% free and unlocked with no license key required.', 'feedmint-for-woocommerce' ); ?>
-				<a href="https://feedmint.xianyuhouse.site/privacy.html" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Privacy Policy', 'feedmint-for-woocommerce' ); ?></a> ·
-				<a href="https://feedmint.xianyuhouse.site/terms.html" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Terms', 'feedmint-for-woocommerce' ); ?></a> ·
-				<a href="https://feedmint.xianyuhouse.site/dashboard.html" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open Cloud Dashboard', 'feedmint-for-woocommerce' ); ?></a>
+				<?php esc_html_e( 'Every local WooCommerce plugin feature stays 100% free and unlocked with no license key required.', 'feedvane-for-woocommerce' ); ?>
+				<a href="https://feedvane.xianyuhouse.site/privacy.html" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Privacy Policy', 'feedvane-for-woocommerce' ); ?></a> ·
+				<a href="https://feedvane.xianyuhouse.site/terms.html" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Terms', 'feedvane-for-woocommerce' ); ?></a> ·
+				<a href="https://feedvane.xianyuhouse.site/dashboard.html" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open Cloud Dashboard', 'feedvane-for-woocommerce' ); ?></a>
 			</p>
-			<div class="feedmint-action-row">
-				<button type="button" class="button button-primary feedmint-btn-primary" id="feedmint-run-live-check"><?php esc_html_e( 'Run Free 20-SKU Live Check', 'feedmint-for-woocommerce' ); ?></button>
-				<button type="button" class="button" id="feedmint-quick-enable-fixer" data-mode="both"><?php esc_html_e( 'Enable Variation JSON-LD Fixer', 'feedmint-for-woocommerce' ); ?></button>
-				<button type="button" class="button" id="feedmint-purge-and-recheck" data-feedmint-purge-cache="1" data-feedmint-recheck="1"><?php esc_html_e( 'Purge Cache & Re-Check', 'feedmint-for-woocommerce' ); ?></button>
-				<span id="feedmint-live-status" class="feedmint-live-status"></span>
+			<div class="feedvane-action-row">
+				<button type="button" class="button button-primary feedvane-btn-primary" id="feedvane-run-live-check"><?php esc_html_e( 'Run Free 20-SKU Live Check', 'feedvane-for-woocommerce' ); ?></button>
+				<button type="button" class="button" id="feedvane-quick-enable-fixer" data-mode="both"><?php esc_html_e( 'Enable Variation JSON-LD Fixer', 'feedvane-for-woocommerce' ); ?></button>
+				<button type="button" class="button" id="feedvane-purge-and-recheck" data-feedvane-purge-cache="1" data-feedvane-recheck="1"><?php esc_html_e( 'Purge Cache & Re-Check', 'feedvane-for-woocommerce' ); ?></button>
+				<span id="feedvane-live-status" class="feedvane-live-status"></span>
 			</div>
 		</div>
 
-		<div id="feedmint-cloud-results">
+		<div id="feedvane-cloud-results">
 			<?php if ( ! $last_cloud ) : ?>
-				<div class="feedmint-card">
-					<h3><?php esc_html_e( 'Latest Live URL & Store Trust Results', 'feedmint-for-woocommerce' ); ?></h3>
-					<p><?php esc_html_e( 'No live URL check has been executed from this store yet.', 'feedmint-for-woocommerce' ); ?></p>
+				<div class="feedvane-card">
+					<h3><?php esc_html_e( 'Latest Live URL & Store Trust Results', 'feedvane-for-woocommerce' ); ?></h3>
+					<p><?php esc_html_e( 'No live URL check has been executed from this store yet.', 'feedvane-for-woocommerce' ); ?></p>
 				</div>
 			<?php else : ?>
 				<?php
@@ -1042,38 +1042,38 @@ class Admin {
 				$warn_cnt = isset( $summary['warning'] ) ? (int) $summary['warning'] : 0;
 				$unv_cnt  = isset( $summary['unverifiable'] ) ? (int) $summary['unverifiable'] : 0;
 				?>
-				<div class="feedmint-card">
-					<h3><?php esc_html_e( 'Latest Live URL Check Results (SKU Feed vs Live)', 'feedmint-for-woocommerce' ); ?></h3>
-					<div class="feedmint-metrics">
-						<div class="feedmint-metric feedmint-metric-score">
-							<span class="feedmint-metric-label"><?php esc_html_e( 'Live Readiness Score', 'feedmint-for-woocommerce' ); ?></span>
+				<div class="feedvane-card">
+					<h3><?php esc_html_e( 'Latest Live URL Check Results (SKU Feed vs Live)', 'feedvane-for-woocommerce' ); ?></h3>
+					<div class="feedvane-metrics">
+						<div class="feedvane-metric feedvane-metric-score">
+							<span class="feedvane-metric-label"><?php esc_html_e( 'Live Readiness Score', 'feedvane-for-woocommerce' ); ?></span>
 							<strong><?php echo esc_html( $score ); ?></strong>
 						</div>
-						<div class="feedmint-metric">
-							<span class="feedmint-metric-label"><?php esc_html_e( 'SKUs Checked', 'feedmint-for-woocommerce' ); ?></span>
+						<div class="feedvane-metric">
+							<span class="feedvane-metric-label"><?php esc_html_e( 'SKUs Checked', 'feedvane-for-woocommerce' ); ?></span>
 							<strong><?php echo esc_html( (string) $checked ); ?></strong>
 						</div>
-						<div class="feedmint-metric feedmint-metric-critical">
-							<span class="feedmint-metric-label"><?php esc_html_e( 'Critical', 'feedmint-for-woocommerce' ); ?></span>
+						<div class="feedvane-metric feedvane-metric-critical">
+							<span class="feedvane-metric-label"><?php esc_html_e( 'Critical', 'feedvane-for-woocommerce' ); ?></span>
 							<strong><?php echo esc_html( (string) $crit_cnt ); ?></strong>
 						</div>
-						<div class="feedmint-metric feedmint-metric-warning">
-							<span class="feedmint-metric-label"><?php esc_html_e( 'Warnings', 'feedmint-for-woocommerce' ); ?></span>
+						<div class="feedvane-metric feedvane-metric-warning">
+							<span class="feedvane-metric-label"><?php esc_html_e( 'Warnings', 'feedvane-for-woocommerce' ); ?></span>
 							<strong><?php echo esc_html( (string) $warn_cnt ); ?></strong>
 						</div>
-						<div class="feedmint-metric feedmint-metric-info">
-							<span class="feedmint-metric-label"><?php esc_html_e( 'Unverifiable', 'feedmint-for-woocommerce' ); ?></span>
+						<div class="feedvane-metric feedvane-metric-info">
+							<span class="feedvane-metric-label"><?php esc_html_e( 'Unverifiable', 'feedvane-for-woocommerce' ); ?></span>
 							<strong><?php echo esc_html( (string) $unv_cnt ); ?></strong>
 						</div>
 					</div>
 
 					<?php if ( ! empty( $partial['capped'] ) ) : ?>
-						<div class="feedmint-inline-banner feedmint-warn-banner">
+						<div class="feedvane-inline-banner feedvane-warn-banner">
 							<?php
 							echo esc_html(
 								sprintf(
 									/* translators: 1: checked count, 2: total count */
-									__( 'Partial Coverage: checked %1$d of %2$d SKUs (deterministic priority sample). Unchecked SKUs are not claimed clean.', 'feedmint-for-woocommerce' ),
+									__( 'Partial Coverage: checked %1$d of %2$d SKUs (deterministic priority sample). Unchecked SKUs are not claimed clean.', 'feedvane-for-woocommerce' ),
 									isset( $partial['checked'] ) ? (int) $partial['checked'] : 0,
 									isset( $partial['total'] ) ? (int) $partial['total'] : 0
 								)
@@ -1083,22 +1083,22 @@ class Admin {
 					<?php endif; ?>
 
 					<?php if ( ! empty( $last_cloud['findingsTruncated'] ) ) : ?>
-						<div class="feedmint-inline-banner feedmint-warn-banner">
-							<?php esc_html_e( 'Stored findings table capped at 500 rows (showing first 100 below). Summary counts above reflect every checked SKU.', 'feedmint-for-woocommerce' ); ?>
+						<div class="feedvane-inline-banner feedvane-warn-banner">
+							<?php esc_html_e( 'Stored findings table capped at 500 rows (showing first 100 below). Summary counts above reflect every checked SKU.', 'feedvane-for-woocommerce' ); ?>
 						</div>
 					<?php endif; ?>
 
 					<?php if ( empty( $findings ) ) : ?>
-						<p><?php esc_html_e( 'Zero issues detected across checked items.', 'feedmint-for-woocommerce' ); ?></p>
+						<p><?php esc_html_e( 'Zero issues detected across checked items.', 'feedvane-for-woocommerce' ); ?></p>
 					<?php else : ?>
-						<table class="widefat striped feedmint-table" id="feedmint-cloud-table">
+						<table class="widefat striped feedvane-table" id="feedvane-cloud-table">
 							<thead>
 								<tr>
-									<th><?php esc_html_e( 'Severity', 'feedmint-for-woocommerce' ); ?></th>
-									<th><?php esc_html_e( 'SKU / Product', 'feedmint-for-woocommerce' ); ?></th>
-									<th><?php esc_html_e( 'Code', 'feedmint-for-woocommerce' ); ?></th>
-									<th><?php esc_html_e( 'Feed vs Live & Fix Hint', 'feedmint-for-woocommerce' ); ?></th>
-									<th><?php esc_html_e( 'URL', 'feedmint-for-woocommerce' ); ?></th>
+									<th><?php esc_html_e( 'Severity', 'feedvane-for-woocommerce' ); ?></th>
+									<th><?php esc_html_e( 'SKU / Product', 'feedvane-for-woocommerce' ); ?></th>
+									<th><?php esc_html_e( 'Code', 'feedvane-for-woocommerce' ); ?></th>
+									<th><?php esc_html_e( 'Feed vs Live & Fix Hint', 'feedvane-for-woocommerce' ); ?></th>
+									<th><?php esc_html_e( 'URL', 'feedvane-for-woocommerce' ); ?></th>
 								</tr>
 							</thead>
 							<tbody>
@@ -1113,18 +1113,18 @@ class Admin {
 									$safe_url  = isset( $finding['link'] ) ? self::safe_http_url( (string) $finding['link'] ) : '';
 									?>
 									<tr>
-										<td><span class="feedmint-badge feedmint-badge-<?php echo esc_attr( $sev_class ); ?>"><?php echo esc_html( strtoupper( $sev_class ) ); ?></span></td>
+										<td><span class="feedvane-badge feedvane-badge-<?php echo esc_attr( $sev_class ); ?>"><?php echo esc_html( strtoupper( $sev_class ) ); ?></span></td>
 										<td><?php echo esc_html( $item_id ); ?><?php if ( '' !== $title ) : ?><br /><small><?php echo esc_html( $title ); ?></small><?php endif; ?></td>
 										<td><code><?php echo esc_html( $code ); ?></code></td>
 										<td>
 											<?php echo self::render_cloud_diff_html( $finding ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All values escaped inside render_cloud_diff_html(). ?>
 											<?php if ( '' !== $hint ) : ?>
-												<small class="feedmint-hint"><?php echo esc_html( $hint ); ?></small>
+												<small class="feedvane-hint"><?php echo esc_html( $hint ); ?></small>
 											<?php endif; ?>
 										</td>
 										<td>
 											<?php if ( '' !== $safe_url ) : ?>
-												<a href="<?php echo esc_url( $safe_url ); ?>" class="button button-small" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open URL', 'feedmint-for-woocommerce' ); ?></a>
+												<a href="<?php echo esc_url( $safe_url ); ?>" class="button button-small" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open URL', 'feedvane-for-woocommerce' ); ?></a>
 											<?php else : ?>
 												—
 											<?php endif; ?>
@@ -1138,35 +1138,35 @@ class Admin {
 			<?php endif; ?>
 		</div>
 
-		<div class="feedmint-card">
-			<h3><?php esc_html_e( 'Ownership Verification & Optional Store-Scoped Token', 'feedmint-for-woocommerce' ); ?></h3>
+		<div class="feedvane-card">
+			<h3><?php esc_html_e( 'Ownership Verification & Optional Store-Scoped Token', 'feedvane-for-woocommerce' ); ?></h3>
 			<p>
-				<?php esc_html_e( 'Active XML header comment token (embedded as <!-- feedmint-verify:TOKEN -->):', 'feedmint-for-woocommerce' ); ?>
+				<?php esc_html_e( 'Active XML header comment token (embedded as <!-- feedvane-verify:TOKEN -->):', 'feedvane-for-woocommerce' ); ?>
 				<br />
-				<code id="feedmint-verify-token"><?php echo esc_html( $verify_token ); ?></code>
-				<button type="button" class="button button-small" data-copy-target="feedmint-verify-token"><?php esc_html_e( 'Copy Token', 'feedmint-for-woocommerce' ); ?></button>
+				<code id="feedvane-verify-token"><?php echo esc_html( $verify_token ); ?></code>
+				<button type="button" class="button button-small" data-copy-target="feedvane-verify-token"><?php esc_html_e( 'Copy Token', 'feedvane-for-woocommerce' ); ?></button>
 			</p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="feedmint_save_cloud_token" />
-				<?php wp_nonce_field( 'feedmint_save_cloud_token_action', 'feedmint_nonce' ); ?>
+				<input type="hidden" name="action" value="feedvane_save_cloud_token" />
+				<?php wp_nonce_field( 'feedvane_save_cloud_token_action', 'feedvane_nonce' ); ?>
 				<table class="form-table" role="presentation">
 					<tr>
-						<th scope="row"><label for="fm_custom_verify"><?php esc_html_e( 'Custom Verify Token', 'feedmint-for-woocommerce' ); ?></label></th>
+						<th scope="row"><label for="fm_custom_verify"><?php esc_html_e( 'Custom Verify Token', 'feedvane-for-woocommerce' ); ?></label></th>
 						<td><input id="fm_custom_verify" type="text" class="regular-text" name="custom_verify_token" value="<?php echo esc_attr( $settings['custom_verify_token'] ); ?>" /></td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="fm_store_token"><?php esc_html_e( 'Store-Scoped Token (Optional)', 'feedmint-for-woocommerce' ); ?></label></th>
+						<th scope="row"><label for="fm_store_token"><?php esc_html_e( 'Store-Scoped Token (Optional)', 'feedvane-for-woocommerce' ); ?></label></th>
 						<td>
-							<div class="feedmint-password-wrap">
-								<input id="fm_store_token" type="password" class="regular-text" name="cloud_store_token" value="<?php echo esc_attr( $settings['cloud_store_token'] ); ?>" autocomplete="off" placeholder="fm_st_..." />
-								<button type="button" class="button feedmint-toggle-secret" id="feedmint-toggle-store-token" data-toggle-password="fm_store_token" aria-pressed="false" aria-controls="fm_store_token" aria-label="<?php esc_attr_e( 'Show store-scoped token', 'feedmint-for-woocommerce' ); ?>"><?php esc_html_e( 'Show', 'feedmint-for-woocommerce' ); ?></button>
+							<div class="feedvane-password-wrap">
+								<input id="fm_store_token" type="password" class="regular-text" name="cloud_store_token" value="<?php echo esc_attr( $settings['cloud_store_token'] ); ?>" autocomplete="off" placeholder="fv_st_..." />
+								<button type="button" class="button feedvane-toggle-secret" id="feedvane-toggle-store-token" data-toggle-password="fm_store_token" aria-pressed="false" aria-controls="fm_store_token" aria-label="<?php esc_attr_e( 'Show store-scoped token', 'feedvane-for-woocommerce' ); ?>"><?php esc_html_e( 'Show', 'feedvane-for-woocommerce' ); ?></button>
 							</div>
-							<p class="description"><?php esc_html_e( 'Least-privilege token minted per store in https://feedmint.xianyuhouse.site/dashboard.html. Never paste an Agency master Creem key into a client site.', 'feedmint-for-woocommerce' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Least-privilege token minted per store in https://feedvane.xianyuhouse.site/dashboard.html. Never paste an Agency master Creem key into a client site.', 'feedvane-for-woocommerce' ); ?></p>
 						</td>
 					</tr>
 				</table>
 				<p class="submit">
-					<button type="submit" class="button"><?php esc_html_e( 'Save Optional Token Settings', 'feedmint-for-woocommerce' ); ?></button>
+					<button type="submit" class="button"><?php esc_html_e( 'Save Optional Token Settings', 'feedvane-for-woocommerce' ); ?></button>
 				</p>
 			</form>
 		</div>
@@ -1186,17 +1186,17 @@ class Admin {
 		$as_active  = function_exists( 'as_next_scheduled_action' ) ? as_next_scheduled_action( Feed_Generator::HOOK_SCHEDULED_START, array(), Feed_Generator::ACTION_GROUP ) : false;
 		$settings   = Settings::get();
 		?>
-		<div class="feedmint-card feedmint-card-accent">
-			<h2><?php esc_html_e( 'Multi-Feed Build Status', 'feedmint-for-woocommerce' ); ?></h2>
-			<table class="widefat striped feedmint-table">
+		<div class="feedvane-card feedvane-card-accent">
+			<h2><?php esc_html_e( 'Multi-Feed Build Status', 'feedvane-for-woocommerce' ); ?></h2>
+			<table class="widefat striped feedvane-table">
 				<thead>
 					<tr>
-						<th><?php esc_html_e( 'Profile', 'feedmint-for-woocommerce' ); ?></th>
-						<th><?php esc_html_e( 'Format', 'feedmint-for-woocommerce' ); ?></th>
-						<th><?php esc_html_e( 'Status', 'feedmint-for-woocommerce' ); ?></th>
-						<th><?php esc_html_e( 'Items', 'feedmint-for-woocommerce' ); ?></th>
-						<th><?php esc_html_e( 'Size', 'feedmint-for-woocommerce' ); ?></th>
-						<th><?php esc_html_e( 'Last Completed (UTC)', 'feedmint-for-woocommerce' ); ?></th>
+						<th><?php esc_html_e( 'Profile', 'feedvane-for-woocommerce' ); ?></th>
+						<th><?php esc_html_e( 'Format', 'feedvane-for-woocommerce' ); ?></th>
+						<th><?php esc_html_e( 'Status', 'feedvane-for-woocommerce' ); ?></th>
+						<th><?php esc_html_e( 'Items', 'feedvane-for-woocommerce' ); ?></th>
+						<th><?php esc_html_e( 'Size', 'feedvane-for-woocommerce' ); ?></th>
+						<th><?php esc_html_e( 'Last Completed (UTC)', 'feedvane-for-woocommerce' ); ?></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -1204,7 +1204,7 @@ class Admin {
 						<?php
 						$rs   = Feeds::get_run_state( $fid );
 						$path = Feeds::get_file_path( $fobj );
-						$size = file_exists( $path ) ? size_format( (int) filesize( $path ) ) : __( 'Not generated yet', 'feedmint-for-woocommerce' );
+						$size = file_exists( $path ) ? size_format( (int) filesize( $path ) ) : __( 'Not generated yet', 'feedvane-for-woocommerce' );
 						?>
 						<tr>
 							<td><strong><?php echo esc_html( $fobj['name'] ); ?></strong><br /><small><code><?php echo esc_html( $fid ); ?></code></small></td>
@@ -1222,41 +1222,41 @@ class Admin {
 				echo esc_html(
 					sprintf(
 						/* translators: %s: next scheduled run ISO date or label */
-						__( 'Next scheduled Action Scheduler run: %s', 'feedmint-for-woocommerce' ),
-						$as_active ? gmdate( 'c', (int) $as_active ) : __( 'Manual / Not scheduled', 'feedmint-for-woocommerce' )
+						__( 'Next scheduled Action Scheduler run: %s', 'feedvane-for-woocommerce' ),
+						$as_active ? gmdate( 'c', (int) $as_active ) : __( 'Manual / Not scheduled', 'feedvane-for-woocommerce' )
 					)
 				);
 				?>
 			</p>
 		</div>
 
-		<div class="feedmint-card">
-			<h2><?php esc_html_e( 'Detected Store Environment', 'feedmint-for-woocommerce' ); ?></h2>
-			<div class="feedmint-metrics">
-				<div class="feedmint-metric">
-					<span class="feedmint-metric-label"><?php esc_html_e( 'Google Taxonomy Entries', 'feedmint-for-woocommerce' ); ?></span>
+		<div class="feedvane-card">
+			<h2><?php esc_html_e( 'Detected Store Environment', 'feedvane-for-woocommerce' ); ?></h2>
+			<div class="feedvane-metrics">
+				<div class="feedvane-metric">
+					<span class="feedvane-metric-label"><?php esc_html_e( 'Google Taxonomy Entries', 'feedvane-for-woocommerce' ); ?></span>
 					<strong><?php echo esc_html( (string) Taxonomy::count() ); ?></strong>
 				</div>
-				<div class="feedmint-metric">
-					<span class="feedmint-metric-label"><?php esc_html_e( 'i18n Plugins', 'feedmint-for-woocommerce' ); ?></span>
-					<strong><?php echo esc_html( ! empty( $env['i18n_plugins'] ) ? implode( ', ', $env['i18n_plugins'] ) : __( 'None', 'feedmint-for-woocommerce' ) ); ?></strong>
+				<div class="feedvane-metric">
+					<span class="feedvane-metric-label"><?php esc_html_e( 'i18n Plugins', 'feedvane-for-woocommerce' ); ?></span>
+					<strong><?php echo esc_html( ! empty( $env['i18n_plugins'] ) ? implode( ', ', $env['i18n_plugins'] ) : __( 'None', 'feedvane-for-woocommerce' ) ); ?></strong>
 				</div>
-				<div class="feedmint-metric">
-					<span class="feedmint-metric-label"><?php esc_html_e( 'Currency Plugins', 'feedmint-for-woocommerce' ); ?></span>
+				<div class="feedvane-metric">
+					<span class="feedvane-metric-label"><?php esc_html_e( 'Currency Plugins', 'feedvane-for-woocommerce' ); ?></span>
 					<?php
 					$currency_plugins_label = ! empty( $env['currency_plugins'] )
 						? implode( ', ', $env['currency_plugins'] )
 						: sprintf(
 							/* translators: %s: store base ISO-4217 currency code */
-							__( 'None (Base: %s)', 'feedmint-for-woocommerce' ),
+							__( 'None (Base: %s)', 'feedvane-for-woocommerce' ),
 							$env['base_currency']
 						);
 					?>
 					<strong><?php echo esc_html( $currency_plugins_label ); ?></strong>
 				</div>
-				<div class="feedmint-metric">
-					<span class="feedmint-metric-label"><?php esc_html_e( 'Cache Plugins', 'feedmint-for-woocommerce' ); ?></span>
-					<strong><?php echo esc_html( ! empty( $caches ) ? implode( ', ', $caches ) : __( 'None', 'feedmint-for-woocommerce' ) ); ?></strong>
+				<div class="feedvane-metric">
+					<span class="feedvane-metric-label"><?php esc_html_e( 'Cache Plugins', 'feedvane-for-woocommerce' ); ?></span>
+					<strong><?php echo esc_html( ! empty( $caches ) ? implode( ', ', $caches ) : __( 'None', 'feedvane-for-woocommerce' ) ); ?></strong>
 				</div>
 			</div>
 			<p class="description">
@@ -1264,27 +1264,27 @@ class Admin {
 				echo esc_html(
 					sprintf(
 						/* translators: 1: SEO provider or None, 2: variation fixer state, 3: dedupe state */
-						__( 'SEO Schema Provider: %1$s | Variation JSON-LD Fixer: %2$s | Duplicate Schema Dedupe: %3$s', 'feedmint-for-woocommerce' ),
-						'' !== $seo_prov ? $seo_prov : __( 'None detected', 'feedmint-for-woocommerce' ),
-						'yes' === $settings['fix_variation_jsonld'] ? __( 'ON', 'feedmint-for-woocommerce' ) : __( 'OFF (default)', 'feedmint-for-woocommerce' ),
-						'yes' === $settings['dedupe_product_schema'] ? __( 'ON', 'feedmint-for-woocommerce' ) : __( 'OFF (default)', 'feedmint-for-woocommerce' )
+						__( 'SEO Schema Provider: %1$s | Variation JSON-LD Fixer: %2$s | Duplicate Schema Dedupe: %3$s', 'feedvane-for-woocommerce' ),
+						'' !== $seo_prov ? $seo_prov : __( 'None detected', 'feedvane-for-woocommerce' ),
+						'yes' === $settings['fix_variation_jsonld'] ? __( 'ON', 'feedvane-for-woocommerce' ) : __( 'OFF (default)', 'feedvane-for-woocommerce' ),
+						'yes' === $settings['dedupe_product_schema'] ? __( 'ON', 'feedvane-for-woocommerce' ) : __( 'OFF (default)', 'feedvane-for-woocommerce' )
 					)
 				);
 				?>
 			</p>
 		</div>
 
-		<div class="feedmint-card">
-			<h2><?php esc_html_e( 'Recent Build Logs (Last 20)', 'feedmint-for-woocommerce' ); ?></h2>
+		<div class="feedvane-card">
+			<h2><?php esc_html_e( 'Recent Build Logs (Last 20)', 'feedvane-for-woocommerce' ); ?></h2>
 			<?php if ( empty( $logs ) ) : ?>
-				<p><?php esc_html_e( 'No log entries recorded yet.', 'feedmint-for-woocommerce' ); ?></p>
+				<p><?php esc_html_e( 'No log entries recorded yet.', 'feedvane-for-woocommerce' ); ?></p>
 			<?php else : ?>
-				<table class="widefat striped feedmint-table">
+				<table class="widefat striped feedvane-table">
 					<thead>
 						<tr>
-							<th><?php esc_html_e( 'Timestamp (UTC)', 'feedmint-for-woocommerce' ); ?></th>
-							<th><?php esc_html_e( 'Level', 'feedmint-for-woocommerce' ); ?></th>
-							<th><?php esc_html_e( 'Message', 'feedmint-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Timestamp (UTC)', 'feedvane-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Level', 'feedvane-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Message', 'feedvane-for-woocommerce' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -1300,17 +1300,17 @@ class Admin {
 			<?php endif; ?>
 		</div>
 
-		<div class="feedmint-card">
-			<h2><?php esc_html_e( 'Cache Purge Logs (Last 20)', 'feedmint-for-woocommerce' ); ?></h2>
+		<div class="feedvane-card">
+			<h2><?php esc_html_e( 'Cache Purge Logs (Last 20)', 'feedvane-for-woocommerce' ); ?></h2>
 			<?php if ( empty( $cache_logs ) ) : ?>
-				<p><?php esc_html_e( 'No cache purge events recorded yet.', 'feedmint-for-woocommerce' ); ?></p>
+				<p><?php esc_html_e( 'No cache purge events recorded yet.', 'feedvane-for-woocommerce' ); ?></p>
 			<?php else : ?>
-				<table class="widefat striped feedmint-table">
+				<table class="widefat striped feedvane-table">
 					<thead>
 						<tr>
-							<th><?php esc_html_e( 'Timestamp (UTC)', 'feedmint-for-woocommerce' ); ?></th>
-							<th><?php esc_html_e( 'Level', 'feedmint-for-woocommerce' ); ?></th>
-							<th><?php esc_html_e( 'Message', 'feedmint-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Timestamp (UTC)', 'feedvane-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Level', 'feedvane-for-woocommerce' ); ?></th>
+							<th><?php esc_html_e( 'Message', 'feedvane-for-woocommerce' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -1326,15 +1326,15 @@ class Admin {
 			<?php endif; ?>
 		</div>
 
-		<div class="feedmint-card">
-			<h2><?php esc_html_e( 'Support & Bug Reports', 'feedmint-for-woocommerce' ); ?></h2>
-			<ul class="feedmint-support-links">
-				<li><a href="https://github.com/luorenyu/feedmint-for-woocommerce/issues" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'GitHub Issues (Public Plugin Repo)', 'feedmint-for-woocommerce' ); ?></a></li>
-				<li><a href="https://feedmint.xianyuhouse.site/support.html" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Web Bug Report Form', 'feedmint-for-woocommerce' ); ?></a></li>
-				<li><a href="https://wordpress.org/support/plugin/feedmint-for-woocommerce/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'WordPress.org Support Forum', 'feedmint-for-woocommerce' ); ?></a></li>
-				<li><?php esc_html_e( 'Email:', 'feedmint-for-woocommerce' ); ?> <a href="mailto:xianyuhouse@gmail.com">xianyuhouse@gmail.com</a></li>
+		<div class="feedvane-card">
+			<h2><?php esc_html_e( 'Support & Bug Reports', 'feedvane-for-woocommerce' ); ?></h2>
+			<ul class="feedvane-support-links">
+				<li><a href="https://github.com/luorenyu/feedvane-for-woocommerce/issues" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'GitHub Issues (Public Plugin Repo)', 'feedvane-for-woocommerce' ); ?></a></li>
+				<li><a href="https://feedvane.xianyuhouse.site/support.html" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Web Bug Report Form', 'feedvane-for-woocommerce' ); ?></a></li>
+				<li><a href="https://wordpress.org/support/plugin/feedvane-for-woocommerce/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'WordPress.org Support Forum', 'feedvane-for-woocommerce' ); ?></a></li>
+				<li><?php esc_html_e( 'Email:', 'feedvane-for-woocommerce' ); ?> <a href="mailto:xianyuhouse@gmail.com">xianyuhouse@gmail.com</a></li>
 			</ul>
-			<p class="description"><?php esc_html_e( 'FeedMint for WooCommerce is an independent product and is not affiliated with Google LLC, Meta Platforms, or Automattic / WooCommerce.', 'feedmint-for-woocommerce' ); ?></p>
+			<p class="description"><?php esc_html_e( 'FeedVane for WooCommerce is an independent product and is not affiliated with Google LLC, Meta Platforms, or Automattic / WooCommerce.', 'feedvane-for-woocommerce' ); ?></p>
 		</div>
 		<?php
 	}

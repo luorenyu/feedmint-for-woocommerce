@@ -1,8 +1,8 @@
-.feedmint-wrap {
+.feedvane-wrap {
 	max-width: 1180px;
 }
 
-.feedmint-hero-bar {
+.feedvane-hero-bar {
 	background: #ffffff;
 	border: 1px solid #dcdcde;
 	border-left: 5px solid #0f7a53;
@@ -10,7 +10,7 @@
 	margin: 14px 0 10px;
 }
 
-.feedmint-hero-bar h1 {
+.feedvane-hero-bar h1 {
 	margin: 0;
 	padding: 0;
 	font-size: 21px;
@@ -20,7 +20,7 @@
 	gap: 8px;
 }
 
-.feedmint-version-pill {
+.feedvane-version-pill {
 	font-size: 11px;
 	font-weight: 600;
 	color: #095738;
@@ -29,44 +29,44 @@
 	border-radius: 999px;
 }
 
-.feedmint-subtitle {
+.feedvane-subtitle {
 	color: #50575e;
 	margin: 4px 0 0;
 }
 
-.feedmint-inline-banner {
+.feedvane-inline-banner {
 	background: #e2f3e8;
 	border-left: 4px solid #0f7a53;
 	padding: 10px 14px;
 	margin: 10px 0;
 }
 
-.feedmint-warn-banner {
+.feedvane-warn-banner {
 	background: #fff8e5;
 	border-left-color: #dba617;
 }
 
-.feedmint-tabs {
+.feedvane-tabs {
 	margin-top: 12px;
 }
 
-.feedmint-tabs .nav-tab-active {
+.feedvane-tabs .nav-tab-active {
 	border-top: 3px solid #0f7a53;
 	background: #fff;
 }
 
-.feedmint-tab-body {
+.feedvane-tab-body {
 	margin-top: 14px;
 }
 
-.feedmint-onboarding-strip {
+.feedvane-onboarding-strip {
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);
 	gap: 10px;
 	margin-bottom: 14px;
 }
 
-.feedmint-step {
+.feedvane-step {
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -75,12 +75,12 @@
 	padding: 10px 14px;
 }
 
-.feedmint-step.is-done {
+.feedvane-step.is-done {
 	border-left: 4px solid #0f7a53;
 	background: #f5fbf7;
 }
 
-.feedmint-step-num {
+.feedvane-step-num {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -94,33 +94,33 @@
 	flex-shrink: 0;
 }
 
-.feedmint-step.is-done .feedmint-step-num {
+.feedvane-step.is-done .feedvane-step-num {
 	background: #0f7a53;
 	color: #fff;
 }
 
-.feedmint-step small {
+.feedvane-step small {
 	display: block;
 	color: #50575e;
 }
 
-.feedmint-card {
+.feedvane-card {
 	background: #fff;
 	border: 1px solid #dcdcde;
 	padding: 16px 20px;
 	margin-bottom: 14px;
 }
 
-.feedmint-card-accent {
+.feedvane-card-accent {
 	border-top: 3px solid #0f7a53;
 }
 
-.feedmint-card h2,
-.feedmint-card h3 {
+.feedvane-card h2,
+.feedvane-card h3 {
 	margin-top: 0;
 }
 
-.feedmint-feed-header {
+.feedvane-feed-header {
 	display: flex;
 	justify-content: space-between;
 	align-items: flex-start;
@@ -129,13 +129,13 @@
 	margin-bottom: 12px;
 }
 
-.feedmint-profile-tabs {
+.feedvane-profile-tabs {
 	display: flex;
 	gap: 6px;
 	flex-wrap: wrap;
 }
 
-.feedmint-profile-pill {
+.feedvane-profile-pill {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
@@ -148,7 +148,7 @@
 	font-size: 12px;
 }
 
-.feedmint-profile-pill small {
+.feedvane-profile-pill small {
 	background: #dcdcde;
 	padding: 1px 5px;
 	border-radius: 2px;
@@ -156,26 +156,26 @@
 	font-weight: 700;
 }
 
-.feedmint-profile-pill.is-active {
+.feedvane-profile-pill.is-active {
 	border-color: #0f7a53;
 	background: #e2f3e8;
 	color: #073f29;
 	font-weight: 600;
 }
 
-.feedmint-profile-pill.is-active small {
+.feedvane-profile-pill.is-active small {
 	background: #0f7a53;
 	color: #fff;
 }
 
-.feedmint-new-feed-form {
+.feedvane-new-feed-form {
 	display: flex;
 	gap: 6px;
 	flex-wrap: wrap;
 	align-items: center;
 }
 
-.feedmint-url-box {
+.feedvane-url-box {
 	display: flex;
 	gap: 8px;
 	align-items: center;
@@ -183,11 +183,11 @@
 	margin-bottom: 6px;
 }
 
-.feedmint-url-box .button {
+.feedvane-url-box .button {
 	flex-shrink: 0;
 }
 
-.feedmint-format-badge {
+.feedvane-format-badge {
 	background: #f0f6f3;
 	border: 1px solid #b6d7c7;
 	color: #095738;
@@ -199,71 +199,71 @@
 	flex-shrink: 0;
 }
 
-.feedmint-grid-2 {
+.feedvane-grid-2 {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 12px 20px;
 	margin-bottom: 10px;
 }
 
-.feedmint-field-label {
+.feedvane-field-label {
 	display: block;
 	font-weight: 600;
 	margin-bottom: 4px;
 }
 
-.feedmint-inline-label {
+.feedvane-inline-label {
 	font-weight: 600;
 	margin: 0 4px 0 10px;
 }
 
-.feedmint-check-line {
+.feedvane-check-line {
 	display: block;
 	margin-bottom: 4px;
 }
 
-.feedmint-subfields-row {
+.feedvane-subfields-row {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 10px 12px;
 	align-items: flex-end;
 }
 
-.feedmint-subfield {
+.feedvane-subfield {
 	display: flex;
 	flex-direction: column;
 	gap: 3px;
 }
 
-.feedmint-sub-label {
+.feedvane-sub-label {
 	font-size: 11px;
 	font-weight: 600;
 	color: #50575e;
 	line-height: 1.3;
 }
 
-.feedmint-preview-box {
+.feedvane-preview-box {
 	margin-top: 12px;
 	border-top: 1px solid #dcdcde;
 	padding-top: 10px;
 }
 
-.feedmint-preview-box .feedmint-col-price {
+.feedvane-preview-box .feedvane-col-price {
 	white-space: nowrap;
 }
 
-.feedmint-btn-primary {
+.feedvane-btn-primary {
 	background: #0f7a53 !important;
 	border-color: #095738 !important;
 }
 
-.feedmint-btn-primary:hover,
-.feedmint-btn-primary:focus {
+.feedvane-btn-primary:hover,
+.feedvane-btn-primary:focus {
 	background: #095738 !important;
 	border-color: #073f29 !important;
 }
 
-.feedmint-url {
+.feedvane-url {
 	display: inline-block;
 	padding: 5px 10px;
 	background: #f6f7f7;
@@ -278,7 +278,7 @@
 	max-width: 100%;
 }
 
-.feedmint-action-row {
+.feedvane-action-row {
 	display: flex;
 	gap: 8px;
 	flex-wrap: wrap;
@@ -286,42 +286,42 @@
 	margin-top: 12px;
 }
 
-.feedmint-inline-form {
+.feedvane-inline-form {
 	display: inline-block;
 }
 
-.feedmint-metrics {
+.feedvane-metrics {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 	gap: 12px;
 	margin-bottom: 14px;
 }
 
-.feedmint-metric {
+.feedvane-metric {
 	background: #fff;
 	border: 1px solid #dcdcde;
 	padding: 12px 14px;
 }
 
-.feedmint-metric-score {
+.feedvane-metric-score {
 	border-left: 4px solid #0f7a53;
 	background: #f7fbf9;
 }
 
-.feedmint-metric-label {
+.feedvane-metric-label {
 	display: block;
 	color: #50575e;
 	font-size: 12px;
 	margin-bottom: 4px;
 }
 
-.feedmint-metric-label-with-tip {
+.feedvane-metric-label-with-tip {
 	display: flex;
 	align-items: center;
 	gap: 4px;
 }
 
-.feedmint-info-tip {
+.feedvane-info-tip {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -331,51 +331,51 @@
 	border-radius: 50%;
 }
 
-.feedmint-info-tip:hover,
-.feedmint-info-tip:focus {
+.feedvane-info-tip:hover,
+.feedvane-info-tip:focus {
 	color: #0f7a53;
 	outline: 1px solid #0f7a53;
 	outline-offset: 1px;
 }
 
-.feedmint-info-tip .dashicons {
+.feedvane-info-tip .dashicons {
 	font-size: 16px;
 	width: 16px;
 	height: 16px;
 }
 
-.feedmint-col-actions {
+.feedvane-col-actions {
 	white-space: nowrap;
 	width: 1%;
 }
 
-.feedmint-row-actions {
+.feedvane-row-actions {
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	white-space: nowrap;
 }
 
-.feedmint-metric strong {
+.feedvane-metric strong {
 	font-size: 20px;
 	line-height: 1.25;
 }
 
-.feedmint-metric-critical {
+.feedvane-metric-critical {
 	border-left: 4px solid #d63638;
 }
 
-.feedmint-metric-warning {
+.feedvane-metric-warning {
 	border-left: 4px solid #dba617;
 }
 
-.feedmint-metric-info {
+.feedvane-metric-info {
 	border-left: 4px solid #2271b1;
 }
 
-.feedmint-filter-row,
-.feedmint-bulk-filterbar,
-.feedmint-fill-toolbar {
+.feedvane-filter-row,
+.feedvane-bulk-filterbar,
+.feedvane-fill-toolbar {
 	display: flex;
 	gap: 8px;
 	flex-wrap: wrap;
@@ -383,85 +383,85 @@
 	margin-bottom: 10px;
 }
 
-.feedmint-fill-toolbar {
+.feedvane-fill-toolbar {
 	background: #f6f7f7;
 	border: 1px solid #dcdcde;
 	padding: 8px 12px;
 	margin-bottom: 0;
 }
 
-.feedmint-bulk-count {
+.feedvane-bulk-count {
 	color: #50575e;
 	margin-left: auto;
 }
 
-.feedmint-table-scroll {
+.feedvane-table-scroll {
 	overflow-x: auto;
 	max-width: 100%;
 }
 
-.feedmint-table {
+.feedvane-table {
 	margin-top: 8px;
 }
 
-.feedmint-table th,
-.feedmint-table td {
+.feedvane-table th,
+.feedvane-table td {
 	padding: 8px 9px;
 	vertical-align: top;
 }
 
-.feedmint-bulk-table th,
-.feedmint-bulk-table td {
+.feedvane-bulk-table th,
+.feedvane-bulk-table td {
 	padding: 7px 5px;
 }
 
-.feedmint-bulk-table input[type="text"],
-.feedmint-bulk-table select {
+.feedvane-bulk-table input[type="text"],
+.feedvane-bulk-table select {
 	max-width: 100%;
 	font-size: 12px;
 }
 
-.feedmint-bulk-table th:first-child,
-.feedmint-bulk-table td:first-child {
+.feedvane-bulk-table th:first-child,
+.feedvane-bulk-table td:first-child {
 	min-width: 155px;
 }
 
-.feedmint-bulk-table .feedmint-bulk-brand {
+.feedvane-bulk-table .feedvane-bulk-brand {
 	width: 112px;
 }
 
-.feedmint-bulk-table .feedmint-bulk-mpn {
+.feedvane-bulk-table .feedvane-bulk-mpn {
 	width: 106px;
 }
 
-.feedmint-bulk-table .feedmint-tax-input {
+.feedvane-bulk-table .feedvane-tax-input {
 	width: 250px;
 }
 
-.feedmint-bulk-table .feedmint-bulk-gender {
+.feedvane-bulk-table .feedvane-bulk-gender {
 	width: 76px;
 }
 
-.feedmint-bulk-table .feedmint-bulk-age {
+.feedvane-bulk-table .feedvane-bulk-age {
 	width: 82px;
 }
 
-.feedmint-bulk-table .feedmint-col-excl {
+.feedvane-bulk-table .feedvane-col-excl {
 	width: 38px;
 	text-align: center;
 }
 
-.feedmint-gtin-cell {
+.feedvane-gtin-cell {
 	display: flex;
 	align-items: center;
 	gap: 5px;
 }
 
-.feedmint-gtin-input {
+.feedvane-gtin-input {
 	width: 112px !important;
 }
 
-.feedmint-gs1-badge {
+.feedvane-gs1-badge {
 	display: inline-block;
 	padding: 2px 6px;
 	border-radius: 3px;
@@ -470,27 +470,27 @@
 	white-space: nowrap;
 }
 
-.feedmint-gs1-valid {
+.feedvane-gs1-valid {
 	background: #e2f3e8;
 	color: #095738;
 }
 
-.feedmint-gs1-invalid {
+.feedvane-gs1-invalid {
 	background: #fbeaea;
 	color: #8a1f1f;
 }
 
-.feedmint-gs1-empty {
+.feedvane-gs1-empty {
 	color: #787c82;
 }
 
-.feedmint-pagination {
+.feedvane-pagination {
 	margin-top: 12px;
 	display: flex;
 	gap: 4px;
 }
 
-.feedmint-badge {
+.feedvane-badge {
 	display: inline-block;
 	padding: 2px 7px;
 	border-radius: 3px;
@@ -499,38 +499,38 @@
 	white-space: nowrap;
 }
 
-.feedmint-badge-critical,
-.feedmint-trust-badge-fail,
-.feedmint-trust-grade-high-risk {
+.feedvane-badge-critical,
+.feedvane-trust-badge-fail,
+.feedvane-trust-grade-high-risk {
 	background: #fbeaea;
 	color: #8a1f1f;
 }
 
-.feedmint-badge-warning,
-.feedmint-trust-badge-warn,
-.feedmint-trust-grade-needs-attention {
+.feedvane-badge-warning,
+.feedvane-trust-badge-warn,
+.feedvane-trust-grade-needs-attention {
 	background: #fff8e5;
 	color: #7c5800;
 }
 
-.feedmint-badge-unverifiable,
-.feedmint-trust-badge-unverifiable,
-.feedmint-trust-grade-unverifiable {
+.feedvane-badge-unverifiable,
+.feedvane-trust-badge-unverifiable,
+.feedvane-trust-grade-unverifiable {
 	background: #eef3f8;
 	color: #2c4a6b;
 }
 
-.feedmint-trust-badge-pass,
-.feedmint-trust-grade-strong {
+.feedvane-trust-badge-pass,
+.feedvane-trust-grade-strong {
 	background: #e2f3e8;
 	color: #095738;
 }
 
-.feedmint-trust-card {
+.feedvane-trust-card {
 	border-top: 3px solid #0f7a53;
 }
 
-.feedmint-trust-head {
+.feedvane-trust-head {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
@@ -538,54 +538,54 @@
 	margin-bottom: 12px;
 }
 
-.feedmint-trust-head h3,
-.feedmint-trust-head .description {
+.feedvane-trust-head h3,
+.feedvane-trust-head .description {
 	margin: 0;
 }
 
-.feedmint-trust-score-box {
+.feedvane-trust-score-box {
 	display: flex;
 	align-items: center;
 	gap: 10px;
 	flex-shrink: 0;
 }
 
-.feedmint-trust-score {
+.feedvane-trust-score {
 	font-size: 24px;
 	font-weight: 700;
 	color: #1d2327;
 }
 
-.feedmint-trust-grid {
+.feedvane-trust-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 10px;
 }
 
-.feedmint-trust-item {
+.feedvane-trust-item {
 	border: 1px solid #dcdcde;
 	border-left-width: 4px;
 	padding: 10px 12px;
 	background: #fff;
 }
 
-.feedmint-trust-status-pass {
+.feedvane-trust-status-pass {
 	border-left-color: #0f7a53;
 }
 
-.feedmint-trust-status-warn {
+.feedvane-trust-status-warn {
 	border-left-color: #dba617;
 }
 
-.feedmint-trust-status-fail {
+.feedvane-trust-status-fail {
 	border-left-color: #d63638;
 }
 
-.feedmint-trust-status-unverifiable {
+.feedvane-trust-status-unverifiable {
 	border-left-color: #2271b1;
 }
 
-.feedmint-trust-item-head {
+.feedvane-trust-item-head {
 	display: flex;
 	justify-content: space-between;
 	gap: 8px;
@@ -593,25 +593,25 @@
 	margin-bottom: 4px;
 }
 
-.feedmint-trust-msg {
+.feedvane-trust-msg {
 	margin: 4px 0;
 	font-size: 12px;
 }
 
-.feedmint-trust-url {
+.feedvane-trust-url {
 	font-size: 11px;
 	word-break: break-all;
 	margin-top: 4px;
 }
 
-.feedmint-diff-pair {
+.feedvane-diff-pair {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
 	margin-bottom: 4px;
 }
 
-.feedmint-diff-cell {
+.feedvane-diff-cell {
 	display: inline-block;
 	background: #f6f7f7;
 	border: 1px solid #dcdcde;
@@ -620,83 +620,83 @@
 	border-radius: 3px;
 }
 
-.feedmint-diff-live {
+.feedvane-diff-live {
 	background: #fbeaea;
 	border-color: #e6b8b8;
 	color: #7d1919;
 }
 
-.feedmint-finding-msg {
+.feedvane-finding-msg {
 	margin-bottom: 2px;
 }
 
-.feedmint-hint {
+.feedvane-hint {
 	display: block;
 	color: #50575e;
 	margin-top: 2px;
 }
 
-.feedmint-consent {
+.feedvane-consent {
 	background: #f6f7f7;
 	border-left: 4px solid #0f7a53;
 	padding: 10px 14px;
 }
 
-.feedmint-live-status {
+.feedvane-live-status {
 	color: #50575e;
 	font-weight: 500;
 }
 
-.feedmint-password-wrap {
+.feedvane-password-wrap {
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	flex-wrap: wrap;
 }
 
-/* WooCommerce Product Editor alignment polish for FeedMint GMC panel */
-#feedmint_gmc_product_data p.form-field {
+/* WooCommerce Product Editor alignment polish for FeedVane GMC panel */
+#feedvane_gmc_product_data p.form-field {
 	overflow: hidden;
 }
 
-#feedmint_gmc_product_data p.form-field label {
+#feedvane_gmc_product_data p.form-field label {
 	line-height: 1.4;
 	padding-top: 5px;
 }
 
-#feedmint_gmc_product_data input[type="url"] {
+#feedvane_gmc_product_data input[type="url"] {
 	width: 55%;
 	float: left;
 }
 
-#feedmint_gmc_product_data input.feedmint-tax-wide {
+#feedvane_gmc_product_data input.feedvane-tax-wide {
 	width: calc(100% - 30px);
 	max-width: 560px;
 	float: left;
 }
 
-#feedmint_gmc_product_data p._feedmint_exclude_field label {
+#feedvane_gmc_product_data p._feedvane_exclude_field label {
 	padding-top: 1px;
 }
 
-#feedmint_gmc_product_data p._feedmint_exclude_field input[type="checkbox"] {
+#feedvane_gmc_product_data p._feedvane_exclude_field input[type="checkbox"] {
 	margin-top: 2px;
 }
 
-#feedmint_gmc_product_data p._feedmint_exclude_field .description {
+#feedvane_gmc_product_data p._feedvane_exclude_field .description {
 	line-height: 1.45;
 }
 
-.feedmint-variation-fields input[type="url"] {
+.feedvane-variation-fields input[type="url"] {
 	width: 100%;
 }
 
-.feedmint-support-links {
+.feedvane-support-links {
 	list-style: disc;
 	margin-left: 20px;
 }
 
-.feedmint-tax-dropdown {
+.feedvane-tax-dropdown {
 	position: absolute;
 	z-index: 100000;
 	margin: 0;
@@ -709,19 +709,19 @@
 	overflow-y: auto;
 }
 
-.feedmint-tax-dropdown li {
+.feedvane-tax-dropdown li {
 	padding: 6px 10px;
 	cursor: pointer;
 	font-size: 12px;
 	line-height: 1.35;
 }
 
-.feedmint-tax-dropdown li:hover {
+.feedvane-tax-dropdown li:hover {
 	background: #e2f3e8;
 	color: #073f29;
 }
 
-.feedmint-tax-empty {
+.feedvane-tax-empty {
 	color: #646970;
 	cursor: default !important;
 }

@@ -2,10 +2,10 @@
 /**
  * Product and variation GMC metadata fields (incl. apparel & EU attrs) and fallback resolution.
  *
- * @package FeedMint
+ * @package FeedVane
  */
 
-namespace FeedMint;
+namespace FeedVane;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -13,27 +13,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Product_Fields {
 
-	const META_GTIN                     = '_feedmint_gtin';
-	const META_MPN                      = '_feedmint_mpn';
-	const META_BRAND                    = '_feedmint_brand';
-	const META_CONDITION                = '_feedmint_condition';
-	const META_GOOGLE_CATEGORY          = '_feedmint_google_category';
-	const META_PRODUCT_TYPE             = '_feedmint_product_type';
-	const META_GENDER                   = '_feedmint_gender';
-	const META_AGE_GROUP                = '_feedmint_age_group';
-	const META_MATERIAL                 = '_feedmint_material';
-	const META_PATTERN                  = '_feedmint_pattern';
-	const META_UNIT_PRICING_MEASURE     = '_feedmint_unit_pricing_measure';
-	const META_UNIT_PRICING_BASE        = '_feedmint_unit_pricing_base_measure';
-	const META_MULTIPACK                = '_feedmint_multipack';
-	const META_IS_BUNDLE                = '_feedmint_is_bundle';
-	const META_VIDEO_LINK               = '_feedmint_video_link';
-	const META_CUSTOM_LABEL_0           = '_feedmint_custom_label_0';
-	const META_CUSTOM_LABEL_1           = '_feedmint_custom_label_1';
-	const META_CUSTOM_LABEL_2           = '_feedmint_custom_label_2';
-	const META_CUSTOM_LABEL_3           = '_feedmint_custom_label_3';
-	const META_CUSTOM_LABEL_4           = '_feedmint_custom_label_4';
-	const META_EXCLUDE                  = '_feedmint_exclude';
+	const META_GTIN                     = '_feedvane_gtin';
+	const META_MPN                      = '_feedvane_mpn';
+	const META_BRAND                    = '_feedvane_brand';
+	const META_CONDITION                = '_feedvane_condition';
+	const META_GOOGLE_CATEGORY          = '_feedvane_google_category';
+	const META_PRODUCT_TYPE             = '_feedvane_product_type';
+	const META_GENDER                   = '_feedvane_gender';
+	const META_AGE_GROUP                = '_feedvane_age_group';
+	const META_MATERIAL                 = '_feedvane_material';
+	const META_PATTERN                  = '_feedvane_pattern';
+	const META_UNIT_PRICING_MEASURE     = '_feedvane_unit_pricing_measure';
+	const META_UNIT_PRICING_BASE        = '_feedvane_unit_pricing_base_measure';
+	const META_MULTIPACK                = '_feedvane_multipack';
+	const META_IS_BUNDLE                = '_feedvane_is_bundle';
+	const META_VIDEO_LINK               = '_feedvane_video_link';
+	const META_CUSTOM_LABEL_0           = '_feedvane_custom_label_0';
+	const META_CUSTOM_LABEL_1           = '_feedvane_custom_label_1';
+	const META_CUSTOM_LABEL_2           = '_feedvane_custom_label_2';
+	const META_CUSTOM_LABEL_3           = '_feedvane_custom_label_3';
+	const META_CUSTOM_LABEL_4           = '_feedvane_custom_label_4';
+	const META_EXCLUDE                  = '_feedvane_exclude';
 
 	/**
 	 * Register WooCommerce product editor and variation hooks.
@@ -63,15 +63,15 @@ class Product_Fields {
 	}
 
 	/**
-	 * Add FeedMint GMC tab to WooCommerce product data metabox.
+	 * Add FeedVane GMC tab to WooCommerce product data metabox.
 	 *
 	 * @param array $tabs Existing tabs.
 	 * @return array
 	 */
 	public static function add_product_tab( $tabs ) {
-		$tabs['feedmint_gmc'] = array(
-			'label'    => __( 'FeedMint GMC', 'feedmint-for-woocommerce' ),
-			'target'   => 'feedmint_gmc_product_data',
+		$tabs['feedvane_gmc'] = array(
+			'label'    => __( 'FeedVane GMC', 'feedvane-for-woocommerce' ),
+			'target'   => 'feedvane_gmc_product_data',
 			'class'    => array( 'show_if_simple', 'show_if_variable', 'show_if_grouped', 'show_if_bundle', 'show_if_composite' ),
 			'priority' => 65,
 		);
@@ -88,16 +88,16 @@ class Product_Fields {
 		}
 		$post_id = (int) $post->ID;
 
-		echo '<div id="feedmint_gmc_product_data" class="panel woocommerce_options_panel">';
-		wp_nonce_field( 'feedmint_save_product_meta', '_feedmint_product_nonce' );
+		echo '<div id="feedvane_gmc_product_data" class="panel woocommerce_options_panel">';
+		wp_nonce_field( 'feedvane_save_product_meta', '_feedvane_product_nonce' );
 
 		echo '<div class="options_group">';
 		woocommerce_wp_text_input(
 			array(
 				'id'          => self::META_GTIN,
-				'label'       => __( 'GTIN / UPC / EAN', 'feedmint-for-woocommerce' ),
+				'label'       => __( 'GTIN / UPC / EAN', 'feedvane-for-woocommerce' ),
 				'desc_tip'    => true,
-				'description' => __( 'Validated with GS1 mod-10 check digit (8, 12, 13, or 14 digits). Falls back to WooCommerce 9.2+ global unique ID when empty.', 'feedmint-for-woocommerce' ),
+				'description' => __( 'Validated with GS1 mod-10 check digit (8, 12, 13, or 14 digits). Falls back to WooCommerce 9.2+ global unique ID when empty.', 'feedvane-for-woocommerce' ),
 				'value'       => get_post_meta( $post_id, self::META_GTIN, true ),
 			)
 		);
@@ -105,9 +105,9 @@ class Product_Fields {
 		woocommerce_wp_text_input(
 			array(
 				'id'          => self::META_MPN,
-				'label'       => __( 'MPN', 'feedmint-for-woocommerce' ),
+				'label'       => __( 'MPN', 'feedvane-for-woocommerce' ),
 				'desc_tip'    => true,
-				'description' => __( 'Manufacturer Part Number. Falls back to SKU when enabled in FeedMint settings.', 'feedmint-for-woocommerce' ),
+				'description' => __( 'Manufacturer Part Number. Falls back to SKU when enabled in FeedVane settings.', 'feedvane-for-woocommerce' ),
 				'value'       => get_post_meta( $post_id, self::META_MPN, true ),
 			)
 		);
@@ -115,9 +115,9 @@ class Product_Fields {
 		woocommerce_wp_text_input(
 			array(
 				'id'          => self::META_BRAND,
-				'label'       => __( 'Brand', 'feedmint-for-woocommerce' ),
+				'label'       => __( 'Brand', 'feedvane-for-woocommerce' ),
 				'desc_tip'    => true,
-				'description' => __( 'Falls back to WooCommerce product_brand taxonomy term, then store default brand.', 'feedmint-for-woocommerce' ),
+				'description' => __( 'Falls back to WooCommerce product_brand taxonomy term, then store default brand.', 'feedvane-for-woocommerce' ),
 				'value'       => get_post_meta( $post_id, self::META_BRAND, true ),
 			)
 		);
@@ -125,12 +125,12 @@ class Product_Fields {
 		woocommerce_wp_select(
 			array(
 				'id'      => self::META_CONDITION,
-				'label'   => __( 'Condition', 'feedmint-for-woocommerce' ),
+				'label'   => __( 'Condition', 'feedvane-for-woocommerce' ),
 				'options' => array(
-					''            => __( 'Use store default', 'feedmint-for-woocommerce' ),
-					'new'         => __( 'New', 'feedmint-for-woocommerce' ),
-					'refurbished' => __( 'Refurbished', 'feedmint-for-woocommerce' ),
-					'used'        => __( 'Used', 'feedmint-for-woocommerce' ),
+					''            => __( 'Use store default', 'feedvane-for-woocommerce' ),
+					'new'         => __( 'New', 'feedvane-for-woocommerce' ),
+					'refurbished' => __( 'Refurbished', 'feedvane-for-woocommerce' ),
+					'used'        => __( 'Used', 'feedvane-for-woocommerce' ),
 				),
 				'value'   => get_post_meta( $post_id, self::META_CONDITION, true ),
 			)
@@ -139,13 +139,13 @@ class Product_Fields {
 		woocommerce_wp_text_input(
 			array(
 				'id'                => self::META_GOOGLE_CATEGORY,
-				'label'             => __( 'Google Product Category', 'feedmint-for-woocommerce' ),
+				'label'             => __( 'Google Product Category', 'feedvane-for-woocommerce' ),
 				'desc_tip'          => true,
-				'description'       => __( 'Search all 5,595 official Google Product Taxonomy entries. Overrides category mapping and store default.', 'feedmint-for-woocommerce' ),
+				'description'       => __( 'Search all 5,595 official Google Product Taxonomy entries. Overrides category mapping and store default.', 'feedvane-for-woocommerce' ),
 				'value'             => get_post_meta( $post_id, self::META_GOOGLE_CATEGORY, true ),
-				'class'             => 'feedmint-tax-input feedmint-tax-wide',
+				'class'             => 'feedvane-tax-input feedvane-tax-wide',
 				'custom_attributes' => array(
-					'data-feedmint-taxonomy-picker' => '1',
+					'data-feedvane-taxonomy-picker' => '1',
 					'autocomplete'                  => 'off',
 				),
 			)
@@ -154,9 +154,9 @@ class Product_Fields {
 		woocommerce_wp_text_input(
 			array(
 				'id'          => self::META_PRODUCT_TYPE,
-				'label'       => __( 'Product Type (g:product_type)', 'feedmint-for-woocommerce' ),
+				'label'       => __( 'Product Type (g:product_type)', 'feedvane-for-woocommerce' ),
 				'desc_tip'    => true,
-				'description' => __( 'Optional override. Leave blank to auto-generate WooCommerce primary category breadcrumb (Parent > Child).', 'feedmint-for-woocommerce' ),
+				'description' => __( 'Optional override. Leave blank to auto-generate WooCommerce primary category breadcrumb (Parent > Child).', 'feedvane-for-woocommerce' ),
 				'value'       => get_post_meta( $post_id, self::META_PRODUCT_TYPE, true ),
 			)
 		);
@@ -166,12 +166,12 @@ class Product_Fields {
 		woocommerce_wp_select(
 			array(
 				'id'      => self::META_GENDER,
-				'label'   => __( 'Gender (g:gender)', 'feedmint-for-woocommerce' ),
+				'label'   => __( 'Gender (g:gender)', 'feedvane-for-woocommerce' ),
 				'options' => array(
-					''       => __( 'Use default / none', 'feedmint-for-woocommerce' ),
-					'male'   => __( 'Male', 'feedmint-for-woocommerce' ),
-					'female' => __( 'Female', 'feedmint-for-woocommerce' ),
-					'unisex' => __( 'Unisex', 'feedmint-for-woocommerce' ),
+					''       => __( 'Use default / none', 'feedvane-for-woocommerce' ),
+					'male'   => __( 'Male', 'feedvane-for-woocommerce' ),
+					'female' => __( 'Female', 'feedvane-for-woocommerce' ),
+					'unisex' => __( 'Unisex', 'feedvane-for-woocommerce' ),
 				),
 				'value'   => get_post_meta( $post_id, self::META_GENDER, true ),
 			)
@@ -180,14 +180,14 @@ class Product_Fields {
 		woocommerce_wp_select(
 			array(
 				'id'      => self::META_AGE_GROUP,
-				'label'   => __( 'Age Group (g:age_group)', 'feedmint-for-woocommerce' ),
+				'label'   => __( 'Age Group (g:age_group)', 'feedvane-for-woocommerce' ),
 				'options' => array(
-					''        => __( 'Use default / none', 'feedmint-for-woocommerce' ),
-					'newborn' => __( 'Newborn', 'feedmint-for-woocommerce' ),
-					'infant'  => __( 'Infant', 'feedmint-for-woocommerce' ),
-					'toddler' => __( 'Toddler', 'feedmint-for-woocommerce' ),
-					'kids'    => __( 'Kids', 'feedmint-for-woocommerce' ),
-					'adult'   => __( 'Adult', 'feedmint-for-woocommerce' ),
+					''        => __( 'Use default / none', 'feedvane-for-woocommerce' ),
+					'newborn' => __( 'Newborn', 'feedvane-for-woocommerce' ),
+					'infant'  => __( 'Infant', 'feedvane-for-woocommerce' ),
+					'toddler' => __( 'Toddler', 'feedvane-for-woocommerce' ),
+					'kids'    => __( 'Kids', 'feedvane-for-woocommerce' ),
+					'adult'   => __( 'Adult', 'feedvane-for-woocommerce' ),
 				),
 				'value'   => get_post_meta( $post_id, self::META_AGE_GROUP, true ),
 			)
@@ -196,7 +196,7 @@ class Product_Fields {
 		woocommerce_wp_text_input(
 			array(
 				'id'    => self::META_MATERIAL,
-				'label' => __( 'Material (g:material)', 'feedmint-for-woocommerce' ),
+				'label' => __( 'Material (g:material)', 'feedvane-for-woocommerce' ),
 				'value' => get_post_meta( $post_id, self::META_MATERIAL, true ),
 			)
 		);
@@ -204,7 +204,7 @@ class Product_Fields {
 		woocommerce_wp_text_input(
 			array(
 				'id'    => self::META_PATTERN,
-				'label' => __( 'Pattern (g:pattern)', 'feedmint-for-woocommerce' ),
+				'label' => __( 'Pattern (g:pattern)', 'feedvane-for-woocommerce' ),
 				'value' => get_post_meta( $post_id, self::META_PATTERN, true ),
 			)
 		);
@@ -212,9 +212,9 @@ class Product_Fields {
 		woocommerce_wp_text_input(
 			array(
 				'id'          => self::META_UNIT_PRICING_MEASURE,
-				'label'       => __( 'Unit Pricing Measure', 'feedmint-for-woocommerce' ),
+				'label'       => __( 'Unit Pricing Measure', 'feedvane-for-woocommerce' ),
 				'desc_tip'    => true,
-				'description' => __( 'EU unit pricing, e.g. 750ml or 500g.', 'feedmint-for-woocommerce' ),
+				'description' => __( 'EU unit pricing, e.g. 750ml or 500g.', 'feedvane-for-woocommerce' ),
 				'value'       => get_post_meta( $post_id, self::META_UNIT_PRICING_MEASURE, true ),
 			)
 		);
@@ -222,9 +222,9 @@ class Product_Fields {
 		woocommerce_wp_text_input(
 			array(
 				'id'          => self::META_UNIT_PRICING_BASE,
-				'label'       => __( 'Unit Pricing Base Measure', 'feedmint-for-woocommerce' ),
+				'label'       => __( 'Unit Pricing Base Measure', 'feedvane-for-woocommerce' ),
 				'desc_tip'    => true,
-				'description' => __( 'EU unit pricing denominator, e.g. 100ml or 1kg.', 'feedmint-for-woocommerce' ),
+				'description' => __( 'EU unit pricing denominator, e.g. 100ml or 1kg.', 'feedvane-for-woocommerce' ),
 				'value'       => get_post_meta( $post_id, self::META_UNIT_PRICING_BASE, true ),
 			)
 		);
@@ -232,7 +232,7 @@ class Product_Fields {
 		woocommerce_wp_text_input(
 			array(
 				'id'          => self::META_MULTIPACK,
-				'label'       => __( 'Multipack (g:multipack)', 'feedmint-for-woocommerce' ),
+				'label'       => __( 'Multipack (g:multipack)', 'feedvane-for-woocommerce' ),
 				'type'        => 'number',
 				'value'       => get_post_meta( $post_id, self::META_MULTIPACK, true ),
 				'custom_attributes' => array(
@@ -245,11 +245,11 @@ class Product_Fields {
 		woocommerce_wp_select(
 			array(
 				'id'      => self::META_IS_BUNDLE,
-				'label'   => __( 'Is Bundle (g:is_bundle)', 'feedmint-for-woocommerce' ),
+				'label'   => __( 'Is Bundle (g:is_bundle)', 'feedvane-for-woocommerce' ),
 				'options' => array(
-					''    => __( 'Auto (bundle/composite)', 'feedmint-for-woocommerce' ),
-					'yes' => __( 'Yes', 'feedmint-for-woocommerce' ),
-					'no'  => __( 'No', 'feedmint-for-woocommerce' ),
+					''    => __( 'Auto (bundle/composite)', 'feedvane-for-woocommerce' ),
+					'yes' => __( 'Yes', 'feedvane-for-woocommerce' ),
+					'no'  => __( 'No', 'feedvane-for-woocommerce' ),
 				),
 				'value'   => get_post_meta( $post_id, self::META_IS_BUNDLE, true ),
 			)
@@ -260,9 +260,9 @@ class Product_Fields {
 		woocommerce_wp_text_input(
 			array(
 				'id'          => self::META_VIDEO_LINK,
-				'label'       => __( 'Video Link (g:video_link)', 'feedmint-for-woocommerce' ),
+				'label'       => __( 'Video Link (g:video_link)', 'feedvane-for-woocommerce' ),
 				'desc_tip'    => true,
-				'description' => __( 'Optional public URL to a product video.', 'feedmint-for-woocommerce' ),
+				'description' => __( 'Optional public URL to a product video.', 'feedvane-for-woocommerce' ),
 				'type'        => 'url',
 				'value'       => get_post_meta( $post_id, self::META_VIDEO_LINK, true ),
 			)
@@ -274,7 +274,7 @@ class Product_Fields {
 					'id'    => $meta_key,
 					'label' => sprintf(
 						/* translators: %d: custom label index 0-4 */
-						__( 'Custom Label %d', 'feedmint-for-woocommerce' ),
+						__( 'Custom Label %d', 'feedvane-for-woocommerce' ),
 						$idx
 					),
 					'value' => get_post_meta( $post_id, $meta_key, true ),
@@ -285,8 +285,8 @@ class Product_Fields {
 		woocommerce_wp_checkbox(
 			array(
 				'id'          => self::META_EXCLUDE,
-				'label'       => __( 'Exclude from FeedMint Feeds', 'feedmint-for-woocommerce' ),
-				'description' => __( 'Omit this product (and its variations) from all FeedMint feeds.', 'feedmint-for-woocommerce' ),
+				'label'       => __( 'Exclude from FeedVane Feeds', 'feedvane-for-woocommerce' ),
+				'description' => __( 'Omit this product (and its variations) from all FeedVane feeds.', 'feedvane-for-woocommerce' ),
 				'value'       => get_post_meta( $post_id, self::META_EXCLUDE, true ),
 			)
 		);
@@ -301,11 +301,11 @@ class Product_Fields {
 	 * @param int $post_id Product ID.
 	 */
 	public static function save_product_meta( $post_id ) {
-		if ( ! isset( $_POST['_feedmint_product_nonce'] ) ) {
+		if ( ! isset( $_POST['_feedvane_product_nonce'] ) ) {
 			return;
 		}
-		$nonce = sanitize_text_field( wp_unslash( $_POST['_feedmint_product_nonce'] ) );
-		if ( ! wp_verify_nonce( $nonce, 'feedmint_save_product_meta' ) ) {
+		$nonce = sanitize_text_field( wp_unslash( $_POST['_feedvane_product_nonce'] ) );
+		if ( ! wp_verify_nonce( $nonce, 'feedvane_save_product_meta' ) ) {
 			return;
 		}
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
@@ -383,15 +383,15 @@ class Product_Fields {
 		$variation_id = (int) $variation->ID;
 		$loop_index   = (int) $loop;
 
-		echo '<div class="feedmint-variation-fields">';
-		echo '<p><strong>' . esc_html__( 'FeedMint GMC Fields', 'feedmint-for-woocommerce' ) . '</strong></p>';
-		wp_nonce_field( 'feedmint_save_variation_meta_' . $variation_id, '_feedmint_variation_nonce[' . $loop_index . ']' );
+		echo '<div class="feedvane-variation-fields">';
+		echo '<p><strong>' . esc_html__( 'FeedVane GMC Fields', 'feedvane-for-woocommerce' ) . '</strong></p>';
+		wp_nonce_field( 'feedvane_save_variation_meta_' . $variation_id, '_feedvane_variation_nonce[' . $loop_index . ']' );
 
 		woocommerce_wp_text_input(
 			array(
 				'id'            => self::META_GTIN . '_' . $loop_index,
 				'name'          => self::META_GTIN . '[' . $loop_index . ']',
-				'label'         => __( 'GTIN / UPC / EAN', 'feedmint-for-woocommerce' ),
+				'label'         => __( 'GTIN / UPC / EAN', 'feedvane-for-woocommerce' ),
 				'value'         => get_post_meta( $variation_id, self::META_GTIN, true ),
 				'wrapper_class' => 'form-row form-row-first',
 			)
@@ -401,7 +401,7 @@ class Product_Fields {
 			array(
 				'id'            => self::META_MPN . '_' . $loop_index,
 				'name'          => self::META_MPN . '[' . $loop_index . ']',
-				'label'         => __( 'MPN', 'feedmint-for-woocommerce' ),
+				'label'         => __( 'MPN', 'feedvane-for-woocommerce' ),
 				'value'         => get_post_meta( $variation_id, self::META_MPN, true ),
 				'wrapper_class' => 'form-row form-row-last',
 			)
@@ -411,7 +411,7 @@ class Product_Fields {
 			array(
 				'id'            => self::META_BRAND . '_' . $loop_index,
 				'name'          => self::META_BRAND . '[' . $loop_index . ']',
-				'label'         => __( 'Brand Override', 'feedmint-for-woocommerce' ),
+				'label'         => __( 'Brand Override', 'feedvane-for-woocommerce' ),
 				'value'         => get_post_meta( $variation_id, self::META_BRAND, true ),
 				'wrapper_class' => 'form-row form-row-first',
 			)
@@ -421,13 +421,13 @@ class Product_Fields {
 			array(
 				'id'            => self::META_CONDITION . '_' . $loop_index,
 				'name'          => self::META_CONDITION . '[' . $loop_index . ']',
-				'label'         => __( 'Condition', 'feedmint-for-woocommerce' ),
+				'label'         => __( 'Condition', 'feedvane-for-woocommerce' ),
 				'value'         => get_post_meta( $variation_id, self::META_CONDITION, true ),
 				'options'       => array(
-					''            => __( 'Inherit parent / default', 'feedmint-for-woocommerce' ),
-					'new'         => __( 'New', 'feedmint-for-woocommerce' ),
-					'refurbished' => __( 'Refurbished', 'feedmint-for-woocommerce' ),
-					'used'        => __( 'Used', 'feedmint-for-woocommerce' ),
+					''            => __( 'Inherit parent / default', 'feedvane-for-woocommerce' ),
+					'new'         => __( 'New', 'feedvane-for-woocommerce' ),
+					'refurbished' => __( 'Refurbished', 'feedvane-for-woocommerce' ),
+					'used'        => __( 'Used', 'feedvane-for-woocommerce' ),
 				),
 				'wrapper_class' => 'form-row form-row-last',
 			)
@@ -437,13 +437,13 @@ class Product_Fields {
 			array(
 				'id'            => self::META_GENDER . '_' . $loop_index,
 				'name'          => self::META_GENDER . '[' . $loop_index . ']',
-				'label'         => __( 'Gender', 'feedmint-for-woocommerce' ),
+				'label'         => __( 'Gender', 'feedvane-for-woocommerce' ),
 				'value'         => get_post_meta( $variation_id, self::META_GENDER, true ),
 				'options'       => array(
-					''       => __( 'Inherit parent / default', 'feedmint-for-woocommerce' ),
-					'male'   => __( 'Male', 'feedmint-for-woocommerce' ),
-					'female' => __( 'Female', 'feedmint-for-woocommerce' ),
-					'unisex' => __( 'Unisex', 'feedmint-for-woocommerce' ),
+					''       => __( 'Inherit parent / default', 'feedvane-for-woocommerce' ),
+					'male'   => __( 'Male', 'feedvane-for-woocommerce' ),
+					'female' => __( 'Female', 'feedvane-for-woocommerce' ),
+					'unisex' => __( 'Unisex', 'feedvane-for-woocommerce' ),
 				),
 				'wrapper_class' => 'form-row form-row-first',
 			)
@@ -453,15 +453,15 @@ class Product_Fields {
 			array(
 				'id'            => self::META_AGE_GROUP . '_' . $loop_index,
 				'name'          => self::META_AGE_GROUP . '[' . $loop_index . ']',
-				'label'         => __( 'Age Group', 'feedmint-for-woocommerce' ),
+				'label'         => __( 'Age Group', 'feedvane-for-woocommerce' ),
 				'value'         => get_post_meta( $variation_id, self::META_AGE_GROUP, true ),
 				'options'       => array(
-					''        => __( 'Inherit parent / default', 'feedmint-for-woocommerce' ),
-					'newborn' => __( 'Newborn', 'feedmint-for-woocommerce' ),
-					'infant'  => __( 'Infant', 'feedmint-for-woocommerce' ),
-					'toddler' => __( 'Toddler', 'feedmint-for-woocommerce' ),
-					'kids'    => __( 'Kids', 'feedmint-for-woocommerce' ),
-					'adult'   => __( 'Adult', 'feedmint-for-woocommerce' ),
+					''        => __( 'Inherit parent / default', 'feedvane-for-woocommerce' ),
+					'newborn' => __( 'Newborn', 'feedvane-for-woocommerce' ),
+					'infant'  => __( 'Infant', 'feedvane-for-woocommerce' ),
+					'toddler' => __( 'Toddler', 'feedvane-for-woocommerce' ),
+					'kids'    => __( 'Kids', 'feedvane-for-woocommerce' ),
+					'adult'   => __( 'Adult', 'feedvane-for-woocommerce' ),
 				),
 				'wrapper_class' => 'form-row form-row-last',
 			)
@@ -471,7 +471,7 @@ class Product_Fields {
 			array(
 				'id'            => self::META_MATERIAL . '_' . $loop_index,
 				'name'          => self::META_MATERIAL . '[' . $loop_index . ']',
-				'label'         => __( 'Material', 'feedmint-for-woocommerce' ),
+				'label'         => __( 'Material', 'feedvane-for-woocommerce' ),
 				'value'         => get_post_meta( $variation_id, self::META_MATERIAL, true ),
 				'wrapper_class' => 'form-row form-row-first',
 			)
@@ -481,7 +481,7 @@ class Product_Fields {
 			array(
 				'id'            => self::META_PATTERN . '_' . $loop_index,
 				'name'          => self::META_PATTERN . '[' . $loop_index . ']',
-				'label'         => __( 'Pattern', 'feedmint-for-woocommerce' ),
+				'label'         => __( 'Pattern', 'feedvane-for-woocommerce' ),
 				'value'         => get_post_meta( $variation_id, self::META_PATTERN, true ),
 				'wrapper_class' => 'form-row form-row-last',
 			)
@@ -491,12 +491,12 @@ class Product_Fields {
 			array(
 				'id'                => self::META_GOOGLE_CATEGORY . '_' . $loop_index,
 				'name'              => self::META_GOOGLE_CATEGORY . '[' . $loop_index . ']',
-				'label'             => __( 'Google Product Category Override', 'feedmint-for-woocommerce' ),
+				'label'             => __( 'Google Product Category Override', 'feedvane-for-woocommerce' ),
 				'value'             => get_post_meta( $variation_id, self::META_GOOGLE_CATEGORY, true ),
 				'wrapper_class'     => 'form-row form-row-full',
-				'class'             => 'feedmint-tax-input',
+				'class'             => 'feedvane-tax-input',
 				'custom_attributes' => array(
-					'data-feedmint-taxonomy-picker' => '1',
+					'data-feedvane-taxonomy-picker' => '1',
 					'autocomplete'                  => 'off',
 				),
 			)
@@ -506,7 +506,7 @@ class Product_Fields {
 			array(
 				'id'            => self::META_VIDEO_LINK . '_' . $loop_index,
 				'name'          => self::META_VIDEO_LINK . '[' . $loop_index . ']',
-				'label'         => __( 'Video Link (g:video_link)', 'feedmint-for-woocommerce' ),
+				'label'         => __( 'Video Link (g:video_link)', 'feedvane-for-woocommerce' ),
 				'type'          => 'url',
 				'value'         => get_post_meta( $variation_id, self::META_VIDEO_LINK, true ),
 				'wrapper_class' => 'form-row form-row-first',
@@ -517,7 +517,7 @@ class Product_Fields {
 			array(
 				'id'            => self::META_CUSTOM_LABEL_0 . '_' . $loop_index,
 				'name'          => self::META_CUSTOM_LABEL_0 . '[' . $loop_index . ']',
-				'label'         => __( 'Custom Label 0', 'feedmint-for-woocommerce' ),
+				'label'         => __( 'Custom Label 0', 'feedvane-for-woocommerce' ),
 				'value'         => get_post_meta( $variation_id, self::META_CUSTOM_LABEL_0, true ),
 				'wrapper_class' => 'form-row form-row-last',
 			)
@@ -527,7 +527,7 @@ class Product_Fields {
 			array(
 				'id'            => self::META_EXCLUDE . '_' . $loop_index,
 				'name'          => self::META_EXCLUDE . '[' . $loop_index . ']',
-				'label'         => __( 'Exclude variation from FeedMint feeds', 'feedmint-for-woocommerce' ),
+				'label'         => __( 'Exclude variation from FeedVane feeds', 'feedvane-for-woocommerce' ),
 				'value'         => get_post_meta( $variation_id, self::META_EXCLUDE, true ),
 				'wrapper_class' => 'form-row form-row-full',
 			)
@@ -542,11 +542,11 @@ class Product_Fields {
 	 * @param int $loop         Loop index.
 	 */
 	public static function save_variation_meta( $variation_id, $loop ) {
-		if ( ! isset( $_POST['_feedmint_variation_nonce'][ $loop ] ) ) {
+		if ( ! isset( $_POST['_feedvane_variation_nonce'][ $loop ] ) ) {
 			return;
 		}
-		$nonce = sanitize_text_field( wp_unslash( $_POST['_feedmint_variation_nonce'][ $loop ] ) );
-		if ( ! wp_verify_nonce( $nonce, 'feedmint_save_variation_meta_' . $variation_id ) ) {
+		$nonce = sanitize_text_field( wp_unslash( $_POST['_feedvane_variation_nonce'][ $loop ] ) );
+		if ( ! wp_verify_nonce( $nonce, 'feedvane_save_variation_meta_' . $variation_id ) ) {
 			return;
 		}
 		if ( ! current_user_can( 'edit_post', $variation_id ) ) {

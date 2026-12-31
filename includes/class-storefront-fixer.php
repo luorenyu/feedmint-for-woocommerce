@@ -4,10 +4,10 @@
  * Disabled by default. Filters WooCommerce's structured data PHP arrays directly
  * (outputs zero wp_head/wp_footer HTML, zero CSS/JS assets, and zero raw script tags).
  *
- * @package FeedMint
+ * @package FeedVane
  */
 
-namespace FeedMint;
+namespace FeedVane;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -40,7 +40,7 @@ class Storefront_Fixer {
 		} elseif ( class_exists( 'RankMath' ) || defined( 'RANK_MATH_VERSION' ) || has_filter( 'rank_math/json_ld' ) ) {
 			$provider = 'Rank Math';
 		}
-		return (string) apply_filters( 'feedmint_seo_product_schema_active', $provider );
+		return (string) apply_filters( 'feedvane_seo_product_schema_active', $provider );
 	}
 
 	/**

@@ -1,10 +1,10 @@
-=== FeedMint for WooCommerce ===
+=== FeedVane for WooCommerce ===
 Contributors: xianyuhouse
 Tags: woocommerce, google-shopping, product-feed, gtin, merchant-center
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Multi-channel WooCommerce product feeds with full Google taxonomy, Bulk Fixer, H
 
 == Description ==
 
-FeedMint for WooCommerce generates clean, valid product feeds for Google Shopping (RSS 2.0 XML), Meta/Facebook/Instagram Commerce XML, and Google/Merchant TSV with zero Google Ads OAuth lock-in and zero bloated background queries.
+FeedVane for WooCommerce generates clean, valid product feeds for Google Shopping (RSS 2.0 XML), Meta/Facebook/Instagram Commerce XML, and Google/Merchant TSV with zero Google Ads OAuth lock-in and zero bloated background queries.
 
 **100% Free Local Plugin Features (No License Key Required):**
 
@@ -27,28 +27,28 @@ FeedMint for WooCommerce generates clean, valid product feeds for Google Shoppin
 * **WooCommerce HPOS & Atomic Action Scheduler Builds:** Declares full `custom_order_tables` compatibility, uses ID-cursor pagination, writes to `.tmp.<run_id>`, validates well-formedness, and swaps atomically.
 * **Local Pre-Flight Auditor & Optional Cloud Live Check:** 0-100 GMC Readiness Score (including `APPAREL_MISSING_REQUIRED_ATTR`) capped at 500 stored rows, plus strictly opt-in Live URL & Store Trust Audit.
 
-**No affiliation disclaimer:** FeedMint for WooCommerce is an independent plugin and is not affiliated with, endorsed by, or sponsored by Google LLC, Meta Platforms, or Automattic / WooCommerce.
+**No affiliation disclaimer:** FeedVane for WooCommerce is an independent plugin and is not affiliated with, endorsed by, or sponsored by Google LLC, Meta Platforms, or Automattic / WooCommerce.
 
 == Installation ==
 
-1. Upload the `feedmint-for-woocommerce` folder to `/wp-content/plugins/` or install the ZIP in WordPress Admin.
+1. Upload the `feedvane-for-woocommerce` folder to `/wp-content/plugins/` or install the ZIP in WordPress Admin.
 2. Activate the plugin through the **Plugins** screen in WordPress.
-3. Open **WooCommerce -> FeedMint** to follow the 3-step setup, configure feeds and rules, and click **Rebuild Feed Now**.
+3. Open **WooCommerce -> FeedVane** to follow the 3-step setup, configure feeds and rules, and click **Rebuild Feed Now**.
 4. Copy the generated feed URL into Google Merchant Center or Meta Commerce Manager.
 
 == External Services ==
 
 This plugin operates completely locally by default and never contacts any external server automatically.
 
-When a store administrator **explicitly clicks** "Run Free 20-SKU Live Check" (or polls an active audit run) inside **WooCommerce -> FeedMint -> 4. Live URL & Trust Audit (Cloud)**, the plugin connects to the FeedMint Cloud Auditor API hosted at:
+When a store administrator **explicitly clicks** "Run Free 20-SKU Live Check" (or polls an active audit run) inside **WooCommerce -> FeedVane -> 4. Live URL & Trust Audit (Cloud)**, the plugin connects to the FeedVane Cloud Auditor API hosted at:
 
-* **Endpoint Domain:** `https://feedmint.xianyuhouse.site`
-* **Data Transmitted:** Your public feed URL (for example, `https://example.com/wp-content/uploads/feedmint/google-shopping-xxxxxxxxxxxx.xml`), request source label (`wp-plugin`), and—only if manually configured—a least-privilege per-store authentication token (`fm_st_...`) or audit `runId`.
+* **Endpoint Domain:** `https://feedvane.xianyuhouse.site`
+* **Data Transmitted:** Your public feed URL (for example, `https://example.com/wp-content/uploads/feedvane-for-woocommerce/google-shopping-xxxxxxxxxxxx.xml`), request source label (`wp-plugin`), and—only if manually configured—a least-privilege per-store authentication token (`fv_st_...`) or audit `runId`.
 * **Data NOT Transmitted:** Zero customer PII, zero order data, zero user emails, zero wp-admin passwords, and no Agency master license keys.
 * **Purpose:** Fetch your publicly accessible XML feed, public product URLs, and (optionally as part of the explicit audit) your public homepage and linked policy/contact pages (refund, shipping, privacy, terms, contact; max 6 requests) as an outside visitor to detect stale-cache price/availability mismatches, conflicting JSON-LD schema, broken images, and GMC Misrepresentation policy gaps.
-* **Privacy Policy:** https://feedmint.xianyuhouse.site/privacy.html
-* **Terms of Service:** https://feedmint.xianyuhouse.site/terms.html
-* **Support & Bug Reports:** https://github.com/luorenyu/feedmint-for-woocommerce/issues | https://feedmint.xianyuhouse.site/support.html | xianyuhouse@gmail.com
+* **Privacy Policy:** https://feedvane.xianyuhouse.site/privacy.html
+* **Terms of Service:** https://feedvane.xianyuhouse.site/terms.html
+* **Support & Bug Reports:** https://github.com/luorenyu/feedvane-for-woocommerce/issues | https://feedvane.xianyuhouse.site/support.html | xianyuhouse@gmail.com
 
 == Frequently Asked Questions ==
 
@@ -56,12 +56,17 @@ When a store administrator **explicitly clicks** "Run Free 20-SKU Live Check" (o
 No. All local WooCommerce multi-feed generation, full taxonomy search, Bulk Fixer, GS1 validation, and pre-flight auditing features are 100% free with no SKU caps or license key gate.
 
 = Will this modify my storefront or conflict with Yoast SEO / Rank Math? =
-No by default. Both `fix_variation_jsonld` and `dedupe_product_schema` are strictly OFF unless you explicitly enable them in **1. Feeds & Setup**. FeedMint never outputs frontend CSS, JavaScript, or raw `<script type="application/ld+json">` tags.
+No by default. Both `fix_variation_jsonld` and `dedupe_product_schema` are strictly OFF unless you explicitly enable them in **1. Feeds & Setup**. FeedVane never outputs frontend CSS, JavaScript, or raw `<script type="application/ld+json">` tags.
 
 = Does it work with WooCommerce HPOS? =
 Yes. It declares full `custom_order_tables` compatibility on `before_woocommerce_init`.
 
 == Changelog ==
+
+= 1.2.2 =
+* Rebranded plugin name, slug, text domain, options, metadata keys, uploads directory (`wp-content/uploads/feedvane-for-woocommerce`), and endpoints to **FeedVane for WooCommerce** (`feedvane-for-woocommerce`).
+* Added strict allowlist sanitization (`Cloud_Bridge::sanitize_cloud_report()`) for all decoded Cloud Auditor API responses before saving to `wp_options` or returning JSON.
+* Excluded password-protected published products, variations of protected parents, and protected grouped parents/children across Google RSS XML, Meta XML, Merchant TSV, local auditing, rule previews, and Bulk Fixer.
 
 = 1.2.1 =
 * Chained Tab 4 `Purge Cache & Re-Check` to purge page cache first and then automatically trigger the live 20-SKU re-check with step-by-step status and honest failure reporting.

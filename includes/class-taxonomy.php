@@ -2,10 +2,10 @@
 /**
  * Full official Google Product Taxonomy loader and AJAX fuzzy search.
  *
- * @package FeedMint
+ * @package FeedVane
  */
 
-namespace FeedMint;
+namespace FeedVane;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -26,7 +26,7 @@ class Taxonomy {
 	 * Register admin-ajax handler for taxonomy search.
 	 */
 	public static function init() {
-		add_action( 'wp_ajax_feedmint_search_taxonomy', array( __CLASS__, 'ajax_search' ) );
+		add_action( 'wp_ajax_feedvane_search_taxonomy', array( __CLASS__, 'ajax_search' ) );
 	}
 
 	/**
@@ -40,7 +40,7 @@ class Taxonomy {
 		}
 
 		self::$entries = array();
-		$file          = FEEDMINT_PLUGIN_DIR . self::DATA_FILE;
+		$file          = FEEDVANE_PLUGIN_DIR . self::DATA_FILE;
 		if ( ! is_readable( $file ) ) {
 			return self::$entries;
 		}
@@ -211,9 +211,9 @@ class Taxonomy {
 	 * Handle admin-ajax taxonomy autocomplete search request.
 	 */
 	public static function ajax_search() {
-		check_ajax_referer( 'feedmint_admin_nonce', 'nonce' );
+		check_ajax_referer( 'feedvane_admin_nonce', 'nonce' );
 		if ( ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'edit_products' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'feedmint-for-woocommerce' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'feedvane-for-woocommerce' ) ), 403 );
 		}
 
 		$query = isset( $_REQUEST['q'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['q'] ) ) : '';

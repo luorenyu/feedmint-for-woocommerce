@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an improvement for FeedMint for WooCommerce
+about: Suggest an improvement for FeedVane for WooCommerce
 title: '[Feature] '
 labels: enhancement
 ---
@@ -9,4 +9,4 @@ labels: enhancement
 What WooCommerce / Google Merchant Center workflow is painful today?
 
 ## Proposed solution
-Describe how you would expect FeedMint to handle it.
+Describe how you would expect FeedVane to handle it.

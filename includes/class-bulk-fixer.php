@@ -3,10 +3,10 @@
  * Tab 2 Bulk Fixer: inline table editor with live client-side GS1 Mod-10 validation,
  * issue filters, Fill Blank Rows toolbar, pagination (25/page), and save + rebuild.
  *
- * @package FeedMint
+ * @package FeedVane
  */
 
-namespace FeedMint;
+namespace FeedVane;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -20,7 +20,7 @@ class Bulk_Fixer {
 	 * Register admin-post bulk save handler.
 	 */
 	public static function init() {
-		add_action( 'admin_post_feedmint_bulk_save', array( __CLASS__, 'handle_bulk_save' ) );
+		add_action( 'admin_post_feedvane_bulk_save', array( __CLASS__, 'handle_bulk_save' ) );
 	}
 
 	/**
@@ -77,9 +77,9 @@ class Bulk_Fixer {
 	 */
 	public static function handle_bulk_save() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'feedmint-for-woocommerce' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'feedvane-for-woocommerce' ), 403 );
 		}
-		check_admin_referer( 'feedmint_bulk_save_action', 'feedmint_nonce' );
+		check_admin_referer( 'feedvane_bulk_save_action', 'feedvane_nonce' );
 
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$raw_rows = isset( $_POST['rows'] ) && is_array( $_POST['rows'] ) ? wp_unslash( $_POST['rows'] ) : array();
@@ -191,14 +191,14 @@ class Bulk_Fixer {
 		$products = wc_get_products( $query_args );
 		$all_rows = array();
 		foreach ( $products as $product ) {
-			if ( ! is_object( $product ) ) {
+			if ( ! is_object( $product ) || Feed_Generator::is_password_protected_product( $product ) ) {
 				continue;
 			}
 			$items = array();
 			if ( $product->is_type( 'variable' ) ) {
 				foreach ( $product->get_children() as $cid ) {
 					$var = wc_get_product( (int) $cid );
-					if ( $var && 'publish' === $var->get_status() ) {
+					if ( $var && 'publish' === $var->get_status() && ! Feed_Generator::is_password_protected_product( $var ) ) {
 						$items[] = array( $var, $product );
 					}
 				}
@@ -267,43 +267,43 @@ class Bulk_Fixer {
 			)
 		);
 		$filters = array(
-			'all'              => __( 'All', 'feedmint-for-woocommerce' ),
-			'missing_gtin'     => __( 'Missing GTIN', 'feedmint-for-woocommerce' ),
-			'invalid_gtin'     => __( 'Invalid GTIN', 'feedmint-for-woocommerce' ),
-			'missing_brand'    => __( 'Missing Brand', 'feedmint-for-woocommerce' ),
-			'missing_category' => __( 'Missing Category', 'feedmint-for-woocommerce' ),
-			'apparel_missing'  => __( 'Apparel Missing Attrs', 'feedmint-for-woocommerce' ),
-			'flagged'          => __( 'Flagged Only', 'feedmint-for-woocommerce' ),
+			'all'              => __( 'All', 'feedvane-for-woocommerce' ),
+			'missing_gtin'     => __( 'Missing GTIN', 'feedvane-for-woocommerce' ),
+			'invalid_gtin'     => __( 'Invalid GTIN', 'feedvane-for-woocommerce' ),
+			'missing_brand'    => __( 'Missing Brand', 'feedvane-for-woocommerce' ),
+			'missing_category' => __( 'Missing Category', 'feedvane-for-woocommerce' ),
+			'apparel_missing'  => __( 'Apparel Missing Attrs', 'feedvane-for-woocommerce' ),
+			'flagged'          => __( 'Flagged Only', 'feedvane-for-woocommerce' ),
 		);
 		?>
-		<div class="feedmint-card feedmint-card-accent">
-			<h2><?php esc_html_e( 'Bulk GMC Attribute Fixer', 'feedmint-for-woocommerce' ); ?></h2>
-			<p class="description"><?php esc_html_e( 'Edit GTIN, Brand, MPN, Google Taxonomy (all 5,595 entries), Gender, Age Group, and Exclusion inline. GTINs validate live using GS1 Mod-10 check digits as you type.', 'feedmint-for-woocommerce' ); ?></p>
+		<div class="feedvane-card feedvane-card-accent">
+			<h2><?php esc_html_e( 'Bulk GMC Attribute Fixer', 'feedvane-for-woocommerce' ); ?></h2>
+			<p class="description"><?php esc_html_e( 'Edit GTIN, Brand, MPN, Google Taxonomy (all 5,595 entries), Gender, Age Group, and Exclusion inline. GTINs validate live using GS1 Mod-10 check digits as you type.', 'feedvane-for-woocommerce' ); ?></p>
 
-			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="feedmint-bulk-filterbar">
+			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="feedvane-bulk-filterbar">
 				<input type="hidden" name="page" value="<?php echo esc_attr( Admin::MENU_SLUG ); ?>" />
 				<input type="hidden" name="tab" value="bulk" />
-				<select name="fm_filter" aria-label="<?php esc_attr_e( 'Filter rows', 'feedmint-for-woocommerce' ); ?>">
+				<select name="fm_filter" aria-label="<?php esc_attr_e( 'Filter rows', 'feedvane-for-woocommerce' ); ?>">
 					<?php foreach ( $filters as $fkey => $flabel ) : ?>
 						<option value="<?php echo esc_attr( $fkey ); ?>" <?php selected( $filter, $fkey ); ?>><?php echo esc_html( $flabel ); ?></option>
 					<?php endforeach; ?>
 				</select>
 				<?php if ( is_array( $categories ) && ! is_wp_error( $categories ) ) : ?>
-					<select name="fm_cat" aria-label="<?php esc_attr_e( 'Category filter', 'feedmint-for-woocommerce' ); ?>">
-						<option value="0"><?php esc_html_e( 'All Categories', 'feedmint-for-woocommerce' ); ?></option>
+					<select name="fm_cat" aria-label="<?php esc_attr_e( 'Category filter', 'feedvane-for-woocommerce' ); ?>">
+						<option value="0"><?php esc_html_e( 'All Categories', 'feedvane-for-woocommerce' ); ?></option>
 						<?php foreach ( $categories as $term ) : ?>
 							<option value="<?php echo esc_attr( (string) $term->term_id ); ?>" <?php selected( $cat_id, (int) $term->term_id ); ?>><?php echo esc_html( $term->name ); ?></option>
 						<?php endforeach; ?>
 					</select>
 				<?php endif; ?>
-				<input type="search" name="fm_s" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Search product title...', 'feedmint-for-woocommerce' ); ?>" />
-				<button type="submit" class="button"><?php esc_html_e( 'Filter', 'feedmint-for-woocommerce' ); ?></button>
-				<span class="feedmint-bulk-count">
+				<input type="search" name="fm_s" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Search product title...', 'feedvane-for-woocommerce' ); ?>" />
+				<button type="submit" class="button"><?php esc_html_e( 'Filter', 'feedvane-for-woocommerce' ); ?></button>
+				<span class="feedvane-bulk-count">
 					<?php
 					echo esc_html(
 						sprintf(
 							/* translators: %d: number of matching rows */
-							__( '%d matching SKU row(s)', 'feedmint-for-woocommerce' ),
+							__( '%d matching SKU row(s)', 'feedvane-for-woocommerce' ),
 							$total_rows
 						)
 					);
@@ -311,49 +311,49 @@ class Bulk_Fixer {
 				</span>
 			</form>
 
-			<div class="feedmint-fill-toolbar">
-				<strong><?php esc_html_e( 'Fill Blank Rows on Page:', 'feedmint-for-woocommerce' ); ?></strong>
-				<input type="text" id="fm-fill-brand" placeholder="<?php esc_attr_e( 'Brand', 'feedmint-for-woocommerce' ); ?>" />
-				<input type="text" id="fm-fill-gcat" class="feedmint-tax-input" data-feedmint-taxonomy-picker="1" autocomplete="off" placeholder="<?php esc_attr_e( 'Google Taxonomy...', 'feedmint-for-woocommerce' ); ?>" />
+			<div class="feedvane-fill-toolbar">
+				<strong><?php esc_html_e( 'Fill Blank Rows on Page:', 'feedvane-for-woocommerce' ); ?></strong>
+				<input type="text" id="fm-fill-brand" placeholder="<?php esc_attr_e( 'Brand', 'feedvane-for-woocommerce' ); ?>" />
+				<input type="text" id="fm-fill-gcat" class="feedvane-tax-input" data-feedvane-taxonomy-picker="1" autocomplete="off" placeholder="<?php esc_attr_e( 'Google Taxonomy...', 'feedvane-for-woocommerce' ); ?>" />
 				<select id="fm-fill-gender">
-					<option value=""><?php esc_html_e( 'Gender...', 'feedmint-for-woocommerce' ); ?></option>
-					<option value="male"><?php esc_html_e( 'Male', 'feedmint-for-woocommerce' ); ?></option>
-					<option value="female"><?php esc_html_e( 'Female', 'feedmint-for-woocommerce' ); ?></option>
-					<option value="unisex"><?php esc_html_e( 'Unisex', 'feedmint-for-woocommerce' ); ?></option>
+					<option value=""><?php esc_html_e( 'Gender...', 'feedvane-for-woocommerce' ); ?></option>
+					<option value="male"><?php esc_html_e( 'Male', 'feedvane-for-woocommerce' ); ?></option>
+					<option value="female"><?php esc_html_e( 'Female', 'feedvane-for-woocommerce' ); ?></option>
+					<option value="unisex"><?php esc_html_e( 'Unisex', 'feedvane-for-woocommerce' ); ?></option>
 				</select>
 				<select id="fm-fill-age">
-					<option value=""><?php esc_html_e( 'Age Group...', 'feedmint-for-woocommerce' ); ?></option>
-					<option value="newborn"><?php esc_html_e( 'Newborn', 'feedmint-for-woocommerce' ); ?></option>
-					<option value="infant"><?php esc_html_e( 'Infant', 'feedmint-for-woocommerce' ); ?></option>
-					<option value="toddler"><?php esc_html_e( 'Toddler', 'feedmint-for-woocommerce' ); ?></option>
-					<option value="kids"><?php esc_html_e( 'Kids', 'feedmint-for-woocommerce' ); ?></option>
-					<option value="adult"><?php esc_html_e( 'Adult', 'feedmint-for-woocommerce' ); ?></option>
+					<option value=""><?php esc_html_e( 'Age Group...', 'feedvane-for-woocommerce' ); ?></option>
+					<option value="newborn"><?php esc_html_e( 'Newborn', 'feedvane-for-woocommerce' ); ?></option>
+					<option value="infant"><?php esc_html_e( 'Infant', 'feedvane-for-woocommerce' ); ?></option>
+					<option value="toddler"><?php esc_html_e( 'Toddler', 'feedvane-for-woocommerce' ); ?></option>
+					<option value="kids"><?php esc_html_e( 'Kids', 'feedvane-for-woocommerce' ); ?></option>
+					<option value="adult"><?php esc_html_e( 'Adult', 'feedvane-for-woocommerce' ); ?></option>
 				</select>
-				<button type="button" class="button" id="fm-fill-blanks-btn"><?php esc_html_e( 'Apply to Blanks', 'feedmint-for-woocommerce' ); ?></button>
+				<button type="button" class="button" id="fm-fill-blanks-btn"><?php esc_html_e( 'Apply to Blanks', 'feedvane-for-woocommerce' ); ?></button>
 			</div>
 		</div>
 
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedmint-card">
-			<input type="hidden" name="action" value="feedmint_bulk_save" />
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="feedvane-card">
+			<input type="hidden" name="action" value="feedvane_bulk_save" />
 			<input type="hidden" name="return_filter" value="<?php echo esc_attr( $filter ); ?>" />
 			<input type="hidden" name="return_paged" value="<?php echo esc_attr( (string) $paged ); ?>" />
-			<?php wp_nonce_field( 'feedmint_bulk_save_action', 'feedmint_nonce' ); ?>
+			<?php wp_nonce_field( 'feedvane_bulk_save_action', 'feedvane_nonce' ); ?>
 
 			<?php if ( empty( $page_rows ) ) : ?>
-				<p><?php esc_html_e( 'No products match this filter.', 'feedmint-for-woocommerce' ); ?></p>
+				<p><?php esc_html_e( 'No products match this filter.', 'feedvane-for-woocommerce' ); ?></p>
 			<?php else : ?>
-				<div class="feedmint-table-scroll">
-					<table class="widefat striped feedmint-table feedmint-bulk-table" id="feedmint-bulk-table">
+				<div class="feedvane-table-scroll">
+					<table class="widefat striped feedvane-table feedvane-bulk-table" id="feedvane-bulk-table">
 						<thead>
 							<tr>
-								<th><?php esc_html_e( 'Product / SKU', 'feedmint-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'GTIN (GS1 Check)', 'feedmint-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'Brand', 'feedmint-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'MPN', 'feedmint-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'Google Taxonomy', 'feedmint-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'Gender', 'feedmint-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'Age Group', 'feedmint-for-woocommerce' ); ?></th>
-								<th class="feedmint-col-excl"><?php esc_html_e( 'Excl.', 'feedmint-for-woocommerce' ); ?></th>
+								<th><?php esc_html_e( 'Product / SKU', 'feedvane-for-woocommerce' ); ?></th>
+								<th><?php esc_html_e( 'GTIN (GS1 Check)', 'feedvane-for-woocommerce' ); ?></th>
+								<th><?php esc_html_e( 'Brand', 'feedvane-for-woocommerce' ); ?></th>
+								<th><?php esc_html_e( 'MPN', 'feedvane-for-woocommerce' ); ?></th>
+								<th><?php esc_html_e( 'Google Taxonomy', 'feedvane-for-woocommerce' ); ?></th>
+								<th><?php esc_html_e( 'Gender', 'feedvane-for-woocommerce' ); ?></th>
+								<th><?php esc_html_e( 'Age Group', 'feedvane-for-woocommerce' ); ?></th>
+								<th class="feedvane-col-excl"><?php esc_html_e( 'Excl.', 'feedvane-for-woocommerce' ); ?></th>
 							</tr>
 						</thead>
 						<tbody>
@@ -376,19 +376,19 @@ class Bulk_Fixer {
 												· <?php echo esc_html( $row['sku'] ); ?>
 											<?php endif; ?>
 											<?php if ( $row['is_variation'] ) : ?>
-												· <?php esc_html_e( 'Var', 'feedmint-for-woocommerce' ); ?>
+												· <?php esc_html_e( 'Var', 'feedvane-for-woocommerce' ); ?>
 											<?php endif; ?>
 										</small>
 									</td>
 									<td>
-										<div class="feedmint-gtin-cell">
-											<input type="text" class="small-text feedmint-gtin-input" name="rows[<?php echo esc_attr( (string) $rid ); ?>][gtin]" value="<?php echo esc_attr( $row['gtin'] ); ?>" placeholder="<?php esc_attr_e( 'EAN / UPC', 'feedmint-for-woocommerce' ); ?>" />
-											<span class="feedmint-gs1-badge feedmint-gs1-<?php echo esc_attr( $g_status ); ?>" aria-live="polite">
+										<div class="feedvane-gtin-cell">
+											<input type="text" class="small-text feedvane-gtin-input" name="rows[<?php echo esc_attr( (string) $rid ); ?>][gtin]" value="<?php echo esc_attr( $row['gtin'] ); ?>" placeholder="<?php esc_attr_e( 'EAN / UPC', 'feedvane-for-woocommerce' ); ?>" />
+											<span class="feedvane-gs1-badge feedvane-gs1-<?php echo esc_attr( $g_status ); ?>" aria-live="polite">
 												<?php
 												if ( 'valid' === $g_status ) {
-													esc_html_e( 'Valid', 'feedmint-for-woocommerce' );
+													esc_html_e( 'Valid', 'feedvane-for-woocommerce' );
 												} elseif ( 'invalid' === $g_status ) {
-													esc_html_e( 'Invalid', 'feedmint-for-woocommerce' );
+													esc_html_e( 'Invalid', 'feedvane-for-woocommerce' );
 												} else {
 													echo '—';
 												}
@@ -397,34 +397,34 @@ class Bulk_Fixer {
 										</div>
 									</td>
 									<td>
-										<input type="text" class="small-text feedmint-bulk-brand" name="rows[<?php echo esc_attr( (string) $rid ); ?>][brand]" value="<?php echo esc_attr( $row['brand'] ); ?>" placeholder="<?php echo esc_attr( $row['effective_brand'] ); ?>" />
+										<input type="text" class="small-text feedvane-bulk-brand" name="rows[<?php echo esc_attr( (string) $rid ); ?>][brand]" value="<?php echo esc_attr( $row['brand'] ); ?>" placeholder="<?php echo esc_attr( $row['effective_brand'] ); ?>" />
 									</td>
 									<td>
-										<input type="text" class="small-text feedmint-bulk-mpn" name="rows[<?php echo esc_attr( (string) $rid ); ?>][mpn]" value="<?php echo esc_attr( $row['mpn'] ); ?>" />
+										<input type="text" class="small-text feedvane-bulk-mpn" name="rows[<?php echo esc_attr( (string) $rid ); ?>][mpn]" value="<?php echo esc_attr( $row['mpn'] ); ?>" />
 									</td>
 									<td>
-										<input type="text" class="regular-text feedmint-tax-input feedmint-bulk-gcat" data-feedmint-taxonomy-picker="1" autocomplete="off" name="rows[<?php echo esc_attr( (string) $rid ); ?>][google_category]" value="<?php echo esc_attr( $row['google_category'] ); ?>" placeholder="<?php echo esc_attr( $row['effective_gcat'] ); ?>" />
+										<input type="text" class="regular-text feedvane-tax-input feedvane-bulk-gcat" data-feedvane-taxonomy-picker="1" autocomplete="off" name="rows[<?php echo esc_attr( (string) $rid ); ?>][google_category]" value="<?php echo esc_attr( $row['google_category'] ); ?>" placeholder="<?php echo esc_attr( $row['effective_gcat'] ); ?>" />
 									</td>
 									<td>
-										<select class="feedmint-bulk-gender" name="rows[<?php echo esc_attr( (string) $rid ); ?>][gender]">
+										<select class="feedvane-bulk-gender" name="rows[<?php echo esc_attr( (string) $rid ); ?>][gender]">
 											<option value="">—</option>
-											<option value="male" <?php selected( $row['gender'], 'male' ); ?>><?php esc_html_e( 'Male', 'feedmint-for-woocommerce' ); ?></option>
-											<option value="female" <?php selected( $row['gender'], 'female' ); ?>><?php esc_html_e( 'Female', 'feedmint-for-woocommerce' ); ?></option>
-											<option value="unisex" <?php selected( $row['gender'], 'unisex' ); ?>><?php esc_html_e( 'Unisex', 'feedmint-for-woocommerce' ); ?></option>
+											<option value="male" <?php selected( $row['gender'], 'male' ); ?>><?php esc_html_e( 'Male', 'feedvane-for-woocommerce' ); ?></option>
+											<option value="female" <?php selected( $row['gender'], 'female' ); ?>><?php esc_html_e( 'Female', 'feedvane-for-woocommerce' ); ?></option>
+											<option value="unisex" <?php selected( $row['gender'], 'unisex' ); ?>><?php esc_html_e( 'Unisex', 'feedvane-for-woocommerce' ); ?></option>
 										</select>
 									</td>
 									<td>
-										<select class="feedmint-bulk-age" name="rows[<?php echo esc_attr( (string) $rid ); ?>][age_group]">
+										<select class="feedvane-bulk-age" name="rows[<?php echo esc_attr( (string) $rid ); ?>][age_group]">
 											<option value="">—</option>
-											<option value="newborn" <?php selected( $row['age_group'], 'newborn' ); ?>><?php esc_html_e( 'Newborn', 'feedmint-for-woocommerce' ); ?></option>
-											<option value="infant" <?php selected( $row['age_group'], 'infant' ); ?>><?php esc_html_e( 'Infant', 'feedmint-for-woocommerce' ); ?></option>
-											<option value="toddler" <?php selected( $row['age_group'], 'toddler' ); ?>><?php esc_html_e( 'Toddler', 'feedmint-for-woocommerce' ); ?></option>
-											<option value="kids" <?php selected( $row['age_group'], 'kids' ); ?>><?php esc_html_e( 'Kids', 'feedmint-for-woocommerce' ); ?></option>
-											<option value="adult" <?php selected( $row['age_group'], 'adult' ); ?>><?php esc_html_e( 'Adult', 'feedmint-for-woocommerce' ); ?></option>
+											<option value="newborn" <?php selected( $row['age_group'], 'newborn' ); ?>><?php esc_html_e( 'Newborn', 'feedvane-for-woocommerce' ); ?></option>
+											<option value="infant" <?php selected( $row['age_group'], 'infant' ); ?>><?php esc_html_e( 'Infant', 'feedvane-for-woocommerce' ); ?></option>
+											<option value="toddler" <?php selected( $row['age_group'], 'toddler' ); ?>><?php esc_html_e( 'Toddler', 'feedvane-for-woocommerce' ); ?></option>
+											<option value="kids" <?php selected( $row['age_group'], 'kids' ); ?>><?php esc_html_e( 'Kids', 'feedvane-for-woocommerce' ); ?></option>
+											<option value="adult" <?php selected( $row['age_group'], 'adult' ); ?>><?php esc_html_e( 'Adult', 'feedvane-for-woocommerce' ); ?></option>
 										</select>
 									</td>
-									<td class="feedmint-col-excl">
-										<input type="checkbox" name="rows[<?php echo esc_attr( (string) $rid ); ?>][exclude]" value="1" <?php checked( $row['is_excluded'] ); ?> aria-label="<?php esc_attr_e( 'Exclude product', 'feedmint-for-woocommerce' ); ?>" />
+									<td class="feedvane-col-excl">
+										<input type="checkbox" name="rows[<?php echo esc_attr( (string) $rid ); ?>][exclude]" value="1" <?php checked( $row['is_excluded'] ); ?> aria-label="<?php esc_attr_e( 'Exclude product', 'feedvane-for-woocommerce' ); ?>" />
 									</td>
 								</tr>
 							<?php endforeach; ?>
@@ -432,13 +432,13 @@ class Bulk_Fixer {
 					</table>
 				</div>
 
-				<div class="feedmint-action-row">
-					<button type="submit" name="save_only" value="1" class="button"><?php esc_html_e( 'Save Changes', 'feedmint-for-woocommerce' ); ?></button>
-					<button type="submit" name="rebuild_after" value="1" class="button button-primary feedmint-btn-primary"><?php esc_html_e( 'Save Changes & Rebuild', 'feedmint-for-woocommerce' ); ?></button>
+				<div class="feedvane-action-row">
+					<button type="submit" name="save_only" value="1" class="button"><?php esc_html_e( 'Save Changes', 'feedvane-for-woocommerce' ); ?></button>
+					<button type="submit" name="rebuild_after" value="1" class="button button-primary feedvane-btn-primary"><?php esc_html_e( 'Save Changes & Rebuild', 'feedvane-for-woocommerce' ); ?></button>
 				</div>
 
 				<?php if ( $total_pages > 1 ) : ?>
-					<div class="feedmint-pagination">
+					<div class="feedvane-pagination">
 						<?php for ( $p_i = 1; $p_i <= $total_pages; $p_i++ ) : ?>
 							<?php
 							$page_link = add_query_arg(
@@ -453,7 +453,7 @@ class Bulk_Fixer {
 								admin_url( 'admin.php' )
 							);
 							?>
-							<a class="button button-small <?php echo ( $p_i === $paged ) ? 'button-primary feedmint-btn-primary' : ''; ?>" href="<?php echo esc_url( $page_link ); ?>"><?php echo esc_html( (string) $p_i ); ?></a>
+							<a class="button button-small <?php echo ( $p_i === $paged ) ? 'button-primary feedvane-btn-primary' : ''; ?>" href="<?php echo esc_url( $page_link ); ?>"><?php echo esc_html( (string) $p_i ); ?></a>
 						<?php endfor; ?>
 					</div>
 				<?php endif; ?>

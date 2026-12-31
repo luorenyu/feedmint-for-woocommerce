@@ -3,10 +3,10 @@
  * Multi-feed profile manager (Google Shopping RSS 2.0, Meta XML, Merchant TSV).
  * Preserves the original primary feed (`id: default`) at google-shopping-<12-hex>.xml.
  *
- * @package FeedMint
+ * @package FeedVane
  */
 
-namespace FeedMint;
+namespace FeedVane;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -14,9 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Feeds {
 
-	const OPTION_KEY        = 'feedmint_feeds';
-	const RUN_STATES_OPTION = 'feedmint_feed_run_states';
-	const ACTIVE_RUNS_KEY   = 'feedmint_active_runs';
+	const OPTION_KEY        = 'feedvane_feeds';
+	const RUN_STATES_OPTION = 'feedvane_feed_run_states';
+	const ACTIVE_RUNS_KEY   = 'feedvane_active_runs';
 	const VALID_FORMATS     = array( 'google_rss', 'meta_xml', 'merchant_tsv' );
 	const VALID_SLOTS       = array( '', '0', '1', '2', '3', '4' );
 
@@ -31,20 +31,20 @@ class Feeds {
 			return array(
 				'prefix' => 'meta-catalog-',
 				'ext'    => '.xml',
-				'label'  => __( 'Meta / Facebook / Instagram XML', 'feedmint-for-woocommerce' ),
+				'label'  => __( 'Meta / Facebook / Instagram XML', 'feedvane-for-woocommerce' ),
 			);
 		}
 		if ( 'merchant_tsv' === $format ) {
 			return array(
 				'prefix' => 'merchant-feed-',
 				'ext'    => '.tsv',
-				'label'  => __( 'Google / Merchant TSV', 'feedmint-for-woocommerce' ),
+				'label'  => __( 'Google / Merchant TSV', 'feedvane-for-woocommerce' ),
 			);
 		}
 		return array(
 			'prefix' => 'google-shopping-',
 			'ext'    => '.xml',
-			'label'  => __( 'Google Shopping RSS 2.0 XML', 'feedmint-for-woocommerce' ),
+			'label'  => __( 'Google Shopping RSS 2.0 XML', 'feedvane-for-woocommerce' ),
 		);
 	}
 
@@ -117,7 +117,7 @@ class Feeds {
 		$base = array_merge(
 			array(
 				'id'                       => 'default',
-				'name'                     => __( 'Primary Google Shopping Feed', 'feedmint-for-woocommerce' ),
+				'name'                     => __( 'Primary Google Shopping Feed', 'feedvane-for-woocommerce' ),
 				'format'                   => 'google_rss',
 				'filename'                 => '',
 				'enabled'                  => 'yes',
@@ -282,7 +282,7 @@ class Feeds {
 
 		$default_seed = array(
 			'id'            => 'default',
-			'name'          => __( 'Primary Google Shopping Feed', 'feedmint-for-woocommerce' ),
+			'name'          => __( 'Primary Google Shopping Feed', 'feedvane-for-woocommerce' ),
 			'format'        => 'google_rss',
 			'filename'      => basename( (string) $settings['feed_filename'] ),
 			'enabled'       => $settings['feed_enabled'],
@@ -518,7 +518,7 @@ class Feeds {
 		$uploads  = wp_upload_dir();
 		$baseurl  = isset( $uploads['baseurl'] ) ? $uploads['baseurl'] : '';
 		$filename = basename( (string) $profile['filename'] );
-		return trailingslashit( $baseurl ) . 'feedmint/' . rawurlencode( $filename );
+		return trailingslashit( $baseurl ) . 'feedvane-for-woocommerce/' . rawurlencode( $filename );
 	}
 
 	/**

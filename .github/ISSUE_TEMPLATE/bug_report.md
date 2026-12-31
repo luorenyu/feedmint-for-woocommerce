@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a bug in FeedMint for WooCommerce
+about: Report a bug in FeedVane for WooCommerce
 title: '[Bug] '
 labels: bug
 ---
@@ -10,7 +10,7 @@ labels: bug
 - WooCommerce version:
 - HPOS enabled? (Yes / No):
 - PHP version:
-- FeedMint version:
+- FeedVane version:
 
 ## What happened?
 Describe the bug clearly.

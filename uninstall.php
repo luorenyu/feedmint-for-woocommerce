@@ -1,52 +1,51 @@
 <?php
 /**
- * Uninstall handler for FeedMint for WooCommerce.
+ * Uninstall handler for FeedVane for WooCommerce.
  * Removes plugin options, scheduled actions, and generated feed files.
  *
- * @package FeedMint
+ * @package FeedVane
  */
 
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-$feedmint_options = array(
-	'feedmint_settings',
-	'feedmint_feeds',
-	'feedmint_feed_run_states',
-	'feedmint_active_runs',
-	'feedmint_run_state',
-	'feedmint_last_audit',
-	'feedmint_audit_in_progress',
-	'feedmint_last_cloud_audit',
-	'feedmint_last_cloud_report',
-	'feedmint_logs',
-	'feedmint_cache_logs',
+$feedvane_options = array(
+	'feedvane_settings',
+	'feedvane_feeds',
+	'feedvane_feed_run_states',
+	'feedvane_active_runs',
+	'feedvane_run_state',
+	'feedvane_last_audit',
+	'feedvane_audit_in_progress',
+	'feedvane_last_cloud_audit',
+	'feedvane_logs',
+	'feedvane_cache_logs',
 );
 
-foreach ( $feedmint_options as $feedmint_option ) {
-	delete_option( $feedmint_option );
+foreach ( $feedvane_options as $feedvane_option ) {
+	delete_option( $feedvane_option );
 }
 
 if ( function_exists( 'as_unschedule_all_actions' ) ) {
-	as_unschedule_all_actions( 'feedmint_generate_feed_batch', array(), 'feedmint' );
-	as_unschedule_all_actions( 'feedmint_scheduled_feed_start', array(), 'feedmint' );
+	as_unschedule_all_actions( 'feedvane_generate_feed_batch', array(), 'feedvane' );
+	as_unschedule_all_actions( 'feedvane_scheduled_feed_start', array(), 'feedvane' );
 }
 
-$feedmint_upload_dir = wp_upload_dir();
-if ( isset( $feedmint_upload_dir['basedir'] ) && is_string( $feedmint_upload_dir['basedir'] ) ) {
-	$feedmint_dir = trailingslashit( $feedmint_upload_dir['basedir'] ) . 'feedmint';
-	if ( is_dir( $feedmint_dir ) ) {
-		$feedmint_files = glob( trailingslashit( $feedmint_dir ) . '*' );
-		if ( is_array( $feedmint_files ) ) {
-			foreach ( $feedmint_files as $feedmint_file ) {
-				if ( is_file( $feedmint_file ) ) {
-					wp_delete_file( $feedmint_file );
+$feedvane_upload_dir = wp_upload_dir();
+if ( isset( $feedvane_upload_dir['basedir'] ) && is_string( $feedvane_upload_dir['basedir'] ) ) {
+	$feedvane_dir = trailingslashit( $feedvane_upload_dir['basedir'] ) . 'feedvane-for-woocommerce';
+	if ( is_dir( $feedvane_dir ) ) {
+		$feedvane_files = glob( trailingslashit( $feedvane_dir ) . '*' );
+		if ( is_array( $feedvane_files ) ) {
+			foreach ( $feedvane_files as $feedvane_file ) {
+				if ( is_file( $feedvane_file ) ) {
+					wp_delete_file( $feedvane_file );
 				}
 			}
 		}
-		if ( is_file( trailingslashit( $feedmint_dir ) . '.htaccess' ) ) {
-			wp_delete_file( trailingslashit( $feedmint_dir ) . '.htaccess' );
+		if ( is_file( trailingslashit( $feedvane_dir ) . '.htaccess' ) ) {
+			wp_delete_file( trailingslashit( $feedvane_dir ) . '.htaccess' );
 		}
 		global $wp_filesystem;
 		if ( ! $wp_filesystem ) {
@@ -54,7 +53,7 @@ if ( isset( $feedmint_upload_dir['basedir'] ) && is_string( $feedmint_upload_dir
 			WP_Filesystem();
 		}
 		if ( $wp_filesystem && method_exists( $wp_filesystem, 'rmdir' ) ) {
-			$wp_filesystem->rmdir( $feedmint_dir, false );
+			$wp_filesystem->rmdir( $feedvane_dir, false );
 		}
 	}
 }

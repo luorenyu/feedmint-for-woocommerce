@@ -2,10 +2,10 @@
 /**
  * GS1 GTIN validator and identifier_exists helper.
  *
- * @package FeedMint
+ * @package FeedVane
  */
 
-namespace FeedMint;
+namespace FeedVane;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

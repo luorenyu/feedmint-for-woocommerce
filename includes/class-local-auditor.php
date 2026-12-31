@@ -2,10 +2,10 @@
 /**
  * Local static GMC pre-flight auditor with bounded wp_options storage.
  *
- * @package FeedMint
+ * @package FeedVane
  */
 
-namespace FeedMint;
+namespace FeedVane;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -13,8 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Local_Auditor {
 
-	const OPTION_KEY        = 'feedmint_last_audit';
-	const IN_PROGRESS_KEY   = 'feedmint_audit_in_progress';
+	const OPTION_KEY        = 'feedvane_last_audit';
+	const IN_PROGRESS_KEY   = 'feedvane_audit_in_progress';
 	const MAX_STORED_ISSUES = 500;
 	const VALID_AVAIL       = array( 'in_stock', 'out_of_stock', 'preorder', 'backorder' );
 
@@ -137,8 +137,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'critical',
 				'code'     => 'MISSING_TITLE_OR_LINK',
-				'message'  => __( 'Missing product title or valid http(s) permalink.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Ensure the product is published with a title and valid permalink.', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Missing product title or valid http(s) permalink.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Ensure the product is published with a title and valid permalink.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -146,8 +146,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'critical',
 				'code'     => 'MISSING_PRICE',
-				'message'  => __( 'Product price is missing or zero.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Set a regular price greater than 0.', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Product price is missing or zero.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Set a regular price greater than 0.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -155,8 +155,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'critical',
 				'code'     => 'MISSING_CURRENCY',
-				'message'  => __( 'Store currency code is missing or invalid ISO-4217.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Verify WooCommerce Currency in General settings.', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Store currency code is missing or invalid ISO-4217.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Verify WooCommerce Currency in General settings.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -164,8 +164,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'critical',
 				'code'     => 'MISSING_IMAGE',
-				'message'  => __( 'Product image URL is missing or invalid.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Add a featured product image (or variation image).', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Product image URL is missing or invalid.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Add a featured product image (or variation image).', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -175,10 +175,10 @@ class Local_Auditor {
 				'code'     => 'INVALID_GTIN',
 				'message'  => sprintf(
 					/* translators: %s: raw GTIN string */
-					__( 'Invalid GS1 GTIN check digit: %s', 'feedmint-for-woocommerce' ),
+					__( 'Invalid GS1 GTIN check digit: %s', 'feedvane-for-woocommerce' ),
 					$raw_gtin
 				),
-				'hint'     => __( 'Correct the barcode to a valid GTIN-8/12/13/14 or clear it if custom-made.', 'feedmint-for-woocommerce' ),
+				'hint'     => __( 'Correct the barcode to a valid GTIN-8/12/13/14 or clear it if custom-made.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -186,8 +186,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'critical',
 				'code'     => 'MISSING_IDENTIFIER_EXISTS',
-				'message'  => __( 'Missing GTIN (or brand+MPN) without identifier_exists=no.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Add a valid GTIN, provide both brand and MPN, or let FeedMint emit identifier_exists=no.', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Missing GTIN (or brand+MPN) without identifier_exists=no.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Add a valid GTIN, provide both brand and MPN, or let FeedVane emit identifier_exists=no.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -195,8 +195,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'critical',
 				'code'     => 'SALE_PRICE_INVALID',
-				'message'  => __( 'Sale price must be lower than regular price.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Lower the sale price or remove the invalid sale price.', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Sale price must be lower than regular price.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Lower the sale price or remove the invalid sale price.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -204,8 +204,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'critical',
 				'code'     => 'INVALID_AVAILABILITY',
-				'message'  => __( 'Availability value is not a valid GMC enum.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Use in_stock, out_of_stock, preorder, or backorder.', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Availability value is not a valid GMC enum.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Use in_stock, out_of_stock, preorder, or backorder.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -215,8 +215,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'warning',
 				'code'     => 'SHORT_TITLE',
-				'message'  => __( 'Title is shorter than 15 characters.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Include brand, product type, and key attributes in the title.', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Title is shorter than 15 characters.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Include brand, product type, and key attributes in the title.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -225,8 +225,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'warning',
 				'code'     => 'ALL_CAPS_TITLE',
-				'message'  => __( 'Title appears to be ALL CAPS.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Use normal title or sentence casing to comply with GMC editorial policy.', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Title appears to be ALL CAPS.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Use normal title or sentence casing to comply with GMC editorial policy.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -238,10 +238,10 @@ class Local_Auditor {
 					'code'     => 'PROMO_TEXT_IN_TITLE',
 					'message'  => sprintf(
 						/* translators: %s: promotional phrase */
-						__( 'Title contains promotional text: "%s".', 'feedmint-for-woocommerce' ),
+						__( 'Title contains promotional text: "%s".', 'feedvane-for-woocommerce' ),
 						$phrase
 					),
-					'hint'     => __( 'Remove pricing/shipping claims from product titles.', 'feedmint-for-woocommerce' ),
+					'hint'     => __( 'Remove pricing/shipping claims from product titles.', 'feedvane-for-woocommerce' ),
 				);
 				break;
 			}
@@ -251,8 +251,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'warning',
 				'code'     => 'SHORTCODE_RESIDUAL',
-				'message'  => __( 'Description contains unresolved [shortcode] markup.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Replace raw page-builder shortcodes with plain descriptive text.', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Description contains unresolved [shortcode] markup.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Replace raw page-builder shortcodes with plain descriptive text.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -262,8 +262,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'warning',
 				'code'     => 'SHORT_DESCRIPTION',
-				'message'  => __( 'Description is shorter than 50 characters.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Add at least 1-2 sentences describing material, size, and use case.', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Description is shorter than 50 characters.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Add at least 1-2 sentences describing material, size, and use case.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -279,8 +279,8 @@ class Local_Auditor {
 				$findings[] = array(
 					'severity' => 'warning',
 					'code'     => 'IMAGE_QUERY_OR_STAGING',
-					'message'  => __( 'Source image URL contains ?ver= query string or staging/localhost host.', 'feedmint-for-woocommerce' ),
-					'hint'     => __( 'Ensure images point to clean public production URLs (FeedMint strips same-host ?ver= automatically).', 'feedmint-for-woocommerce' ),
+					'message'  => __( 'Source image URL contains ?ver= query string or staging/localhost host.', 'feedvane-for-woocommerce' ),
+					'hint'     => __( 'Ensure images point to clean public production URLs (FeedVane strips same-host ?ver= automatically).', 'feedvane-for-woocommerce' ),
 				);
 			}
 		}
@@ -289,8 +289,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'warning',
 				'code'     => 'MISSING_GOOGLE_CATEGORY',
-				'message'  => __( 'Missing Google Product Category.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Set a default category or map your WooCommerce categories in Feed Setup.', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Missing Google Product Category.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Set a default category or map your WooCommerce categories in Feed Setup.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -298,8 +298,8 @@ class Local_Auditor {
 			$findings[] = array(
 				'severity' => 'warning',
 				'code'     => 'MISSING_BRAND',
-				'message'  => __( 'Missing brand attribute.', 'feedmint-for-woocommerce' ),
-				'hint'     => __( 'Set _feedmint_brand, assign a product_brand term, or configure a default store brand.', 'feedmint-for-woocommerce' ),
+				'message'  => __( 'Missing brand attribute.', 'feedvane-for-woocommerce' ),
+				'hint'     => __( 'Set _feedvane_brand, assign a product_brand term, or configure a default store brand.', 'feedvane-for-woocommerce' ),
 			);
 		}
 
@@ -323,10 +323,10 @@ class Local_Auditor {
 					'code'     => 'APPAREL_MISSING_REQUIRED_ATTR',
 					'message'  => sprintf(
 						/* translators: %s: comma-separated missing apparel attribute names */
-						__( 'Apparel product is missing recommended GMC attribute(s): %s.', 'feedmint-for-woocommerce' ),
+						__( 'Apparel product is missing recommended GMC attribute(s): %s.', 'feedvane-for-woocommerce' ),
 						implode( ', ', $missing_apparel )
 					),
-					'hint'     => __( 'Fill Gender, Age Group, Color, and Size in Bulk Fixer or the product editor to prevent Apparel disapprovals.', 'feedmint-for-woocommerce' ),
+					'hint'     => __( 'Fill Gender, Age Group, Color, and Size in Bulk Fixer or the product editor to prevent Apparel disapprovals.', 'feedvane-for-woocommerce' ),
 				);
 			}
 		}
@@ -335,7 +335,7 @@ class Local_Auditor {
 	}
 
 	/**
-	 * Finalize the in-progress accumulator and persist feedmint_last_audit.
+	 * Finalize the in-progress accumulator and persist feedvane_last_audit.
 	 *
 	 * @param array $state Final accumulator state.
 	 * @return array Saved report.

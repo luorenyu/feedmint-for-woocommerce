@@ -29,26 +29,26 @@
 	}
 
 	function updateGtinBadge(input) {
-		var cell = input.closest('.feedmint-gtin-cell');
+		var cell = input.closest('.feedvane-gtin-cell');
 		if (!cell) return;
-		var badge = cell.querySelector('.feedmint-gs1-badge');
+		var badge = cell.querySelector('.feedvane-gs1-badge');
 		if (!badge) return;
 		var val = String(input.value || '').trim();
-		badge.classList.remove('feedmint-gs1-valid', 'feedmint-gs1-invalid', 'feedmint-gs1-empty');
+		badge.classList.remove('feedvane-gs1-valid', 'feedvane-gs1-invalid', 'feedvane-gs1-empty');
 		if (!val) {
-			badge.classList.add('feedmint-gs1-empty');
+			badge.classList.add('feedvane-gs1-empty');
 			badge.textContent = '—';
 		} else if (isValidGtin(val)) {
-			badge.classList.add('feedmint-gs1-valid');
-			badge.textContent = (window.feedmintAdmin && window.feedmintAdmin.strings.validGtin) || 'Valid';
+			badge.classList.add('feedvane-gs1-valid');
+			badge.textContent = (window.feedvaneAdmin && window.feedvaneAdmin.strings.validGtin) || 'Valid';
 		} else {
-			badge.classList.add('feedmint-gs1-invalid');
-			badge.textContent = (window.feedmintAdmin && window.feedmintAdmin.strings.invalidGtin) || 'Invalid';
+			badge.classList.add('feedvane-gs1-invalid');
+			badge.textContent = (window.feedvaneAdmin && window.feedvaneAdmin.strings.invalidGtin) || 'Invalid';
 		}
 	}
 
 	document.addEventListener('input', function (ev) {
-		if (ev.target && ev.target.classList && ev.target.classList.contains('feedmint-gtin-input')) {
+		if (ev.target && ev.target.classList && ev.target.classList.contains('feedvane-gtin-input')) {
 			updateGtinBadge(ev.target);
 		}
 	});
@@ -68,15 +68,15 @@
 		closeTaxDropdown();
 		var rect = input.getBoundingClientRect();
 		var list = document.createElement('ul');
-		list.className = 'feedmint-tax-dropdown';
+		list.className = 'feedvane-tax-dropdown';
 		list.style.left = Math.max(8, rect.left + window.scrollX) + 'px';
 		list.style.top = (rect.bottom + window.scrollY + 2) + 'px';
 		list.style.width = Math.max(280, rect.width) + 'px';
 
 		if (!items || items.length === 0) {
 			var empty = document.createElement('li');
-			empty.className = 'feedmint-tax-empty';
-			empty.textContent = (window.feedmintAdmin && window.feedmintAdmin.strings.noTaxMatches) || 'No matches found.';
+			empty.className = 'feedvane-tax-empty';
+			empty.textContent = (window.feedvaneAdmin && window.feedvaneAdmin.strings.noTaxMatches) || 'No matches found.';
 			list.appendChild(empty);
 		} else {
 			items.forEach(function (item) {
@@ -98,7 +98,7 @@
 
 	document.addEventListener('input', function (ev) {
 		var input = ev.target;
-		if (!input || !input.getAttribute || input.getAttribute('data-feedmint-taxonomy-picker') !== '1' || !window.feedmintAdmin) {
+		if (!input || !input.getAttribute || input.getAttribute('data-feedvane-taxonomy-picker') !== '1' || !window.feedvaneAdmin) {
 			return;
 		}
 		var q = String(input.value || '').trim();
@@ -108,8 +108,8 @@
 			return;
 		}
 		taxTimer = setTimeout(function () {
-			var url = window.feedmintAdmin.ajaxUrl + '?action=feedmint_search_taxonomy&nonce=' +
-				encodeURIComponent(window.feedmintAdmin.nonce) + '&q=' + encodeURIComponent(q) + '&limit=25';
+			var url = window.feedvaneAdmin.ajaxUrl + '?action=feedvane_search_taxonomy&nonce=' +
+				encodeURIComponent(window.feedvaneAdmin.nonce) + '&q=' + encodeURIComponent(q) + '&limit=25';
 			fetch(url, { credentials: 'same-origin' })
 				.then(function (res) { return res.json(); })
 				.then(function (json) {
@@ -125,7 +125,7 @@
 	});
 
 	document.addEventListener('click', function (ev) {
-		if (activeDropdown && !activeDropdown.contains(ev.target) && (!ev.target.getAttribute || ev.target.getAttribute('data-feedmint-taxonomy-picker') !== '1')) {
+		if (activeDropdown && !activeDropdown.contains(ev.target) && (!ev.target.getAttribute || ev.target.getAttribute('data-feedvane-taxonomy-picker') !== '1')) {
 			closeTaxDropdown();
 		}
 
@@ -135,7 +135,7 @@
 			if (target && navigator.clipboard) {
 				navigator.clipboard.writeText(target.textContent.trim()).then(function () {
 					var orig = copyBtn.textContent;
-					copyBtn.textContent = (window.feedmintAdmin && window.feedmintAdmin.strings.copied) || 'Copied';
+					copyBtn.textContent = (window.feedvaneAdmin && window.feedvaneAdmin.strings.copied) || 'Copied';
 					setTimeout(function () {
 						copyBtn.textContent = orig;
 					}, 1400);
@@ -147,14 +147,14 @@
 		var filterBtn = ev.target.closest('[data-issue-filter]');
 		if (filterBtn) {
 			var mode = filterBtn.getAttribute('data-issue-filter');
-			var rows = document.querySelectorAll('#feedmint-preflight-table tbody tr');
+			var rows = document.querySelectorAll('#feedvane-preflight-table tbody tr');
 			rows.forEach(function (row) {
 				row.style.display = (mode === 'all' || row.getAttribute('data-severity') === mode) ? '' : 'none';
 			});
 			document.querySelectorAll('[data-issue-filter]').forEach(function (btn) {
 				var active = btn === filterBtn;
 				btn.classList.toggle('button-primary', active);
-				btn.classList.toggle('feedmint-btn-primary', active);
+				btn.classList.toggle('feedvane-btn-primary', active);
 			});
 			return;
 		}
@@ -165,7 +165,7 @@
 			var field = fieldId ? document.getElementById(fieldId) : null;
 			if (field) {
 				var reveal = field.getAttribute('type') === 'password';
-				var strings = (window.feedmintAdmin && window.feedmintAdmin.strings) || {};
+				var strings = (window.feedvaneAdmin && window.feedvaneAdmin.strings) || {};
 				field.setAttribute('type', reveal ? 'text' : 'password');
 				toggleBtn.setAttribute('aria-pressed', reveal ? 'true' : 'false');
 				toggleBtn.textContent = reveal ? (strings.hideToken || 'Hide') : (strings.showToken || 'Show');
@@ -174,14 +174,14 @@
 			return;
 		}
 
-		var purgeBtn = ev.target.closest('[data-feedmint-purge-cache]');
-		if (purgeBtn && window.feedmintAdmin) {
-			var shouldRecheck = purgeBtn.getAttribute('data-feedmint-recheck') === '1';
-			var strings = window.feedmintAdmin.strings || {};
+		var purgeBtn = ev.target.closest('[data-feedvane-purge-cache]');
+		if (purgeBtn && window.feedvaneAdmin) {
+			var shouldRecheck = purgeBtn.getAttribute('data-feedvane-recheck') === '1';
+			var strings = window.feedvaneAdmin.strings || {};
 			var statusTarget = shouldRecheck
-				? document.getElementById('feedmint-live-status')
-				: (document.getElementById('feedmint-cache-status') || document.getElementById('feedmint-live-status'));
-			var resultsEl = document.getElementById('feedmint-cloud-results');
+				? document.getElementById('feedvane-live-status')
+				: (document.getElementById('feedvane-cache-status') || document.getElementById('feedvane-live-status'));
+			var resultsEl = document.getElementById('feedvane-cloud-results');
 			if (shouldRecheck) {
 				setLiveCheckButtonsDisabled(true);
 				if (statusTarget) statusTarget.textContent = strings.purgingCache || 'Step 1/2: Purging store page cache...';
@@ -189,9 +189,9 @@
 				purgeBtn.disabled = true;
 			}
 			var pb = new URLSearchParams();
-			pb.set('action', 'feedmint_purge_cache');
-			pb.set('nonce', window.feedmintAdmin.nonce);
-			fetch(window.feedmintAdmin.ajaxUrl, {
+			pb.set('action', 'feedvane_purge_cache');
+			pb.set('nonce', window.feedvaneAdmin.nonce);
+			fetch(window.feedvaneAdmin.ajaxUrl, {
 				method: 'POST',
 				credentials: 'same-origin',
 				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
@@ -261,21 +261,21 @@
 			var genderVal = (document.getElementById('fm-fill-gender') || {}).value || '';
 			var ageVal = (document.getElementById('fm-fill-age') || {}).value || '';
 
-			document.querySelectorAll('#feedmint-bulk-table tbody tr').forEach(function (tr) {
+			document.querySelectorAll('#feedvane-bulk-table tbody tr').forEach(function (tr) {
 				if (brandVal.trim()) {
-					var b = tr.querySelector('.feedmint-bulk-brand');
+					var b = tr.querySelector('.feedvane-bulk-brand');
 					if (b && !String(b.value || '').trim()) b.value = brandVal.trim();
 				}
 				if (gcatVal.trim()) {
-					var g = tr.querySelector('.feedmint-bulk-gcat');
+					var g = tr.querySelector('.feedvane-bulk-gcat');
 					if (g && !String(g.value || '').trim()) g.value = gcatVal.trim();
 				}
 				if (genderVal) {
-					var gen = tr.querySelector('.feedmint-bulk-gender');
+					var gen = tr.querySelector('.feedvane-bulk-gender');
 					if (gen && !gen.value) gen.value = genderVal;
 				}
 				if (ageVal) {
-					var age = tr.querySelector('.feedmint-bulk-age');
+					var age = tr.querySelector('.feedvane-bulk-age');
 					if (age && !age.value) age.value = ageVal;
 				}
 			});
@@ -283,24 +283,24 @@
 	}
 
 	// Tab 1: 3-Product Rules Preview AJAX
-	var previewBtn = document.getElementById('feedmint-preview-rules-btn');
-	var previewBox = document.getElementById('feedmint-rules-preview-box');
-	if (previewBtn && previewBox && window.feedmintAdmin) {
+	var previewBtn = document.getElementById('feedvane-preview-rules-btn');
+	var previewBox = document.getElementById('feedvane-rules-preview-box');
+	if (previewBtn && previewBox && window.feedvaneAdmin) {
 		previewBtn.addEventListener('click', function () {
-			var form = document.getElementById('feedmint-profile-form');
+			var form = document.getElementById('feedvane-profile-form');
 			if (!form) return;
 			var fd = new FormData(form);
 			var body = new URLSearchParams();
-			body.set('action', 'feedmint_preview_rules');
-			body.set('nonce', window.feedmintAdmin.nonce);
+			body.set('action', 'feedvane_preview_rules');
+			body.set('nonce', window.feedvaneAdmin.nonce);
 			fd.forEach(function (v, k) {
-				if (k === 'action' || k === 'feedmint_nonce') return;
+				if (k === 'action' || k === 'feedvane_nonce') return;
 				if (k === 'rule_exclude_oos') body.set('exclude_out_of_stock', String(v));
 				else if (k === 'rule_exclude_missing_image') body.set('exclude_missing_image', String(v));
 				else body.set(k, String(v));
 			});
 			previewBtn.disabled = true;
-			fetch(window.feedmintAdmin.ajaxUrl, {
+			fetch(window.feedvaneAdmin.ajaxUrl, {
 				method: 'POST',
 				credentials: 'same-origin',
 				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
@@ -311,21 +311,21 @@
 					previewBtn.disabled = false;
 					previewBox.hidden = false;
 					if (!json || !json.success || !json.data || !Array.isArray(json.data.items) || json.data.items.length === 0) {
-						previewBox.innerHTML = '<p>' + escapeText((window.feedmintAdmin && window.feedmintAdmin.strings.previewEmpty) || 'No products found.') + '</p>';
+						previewBox.innerHTML = '<p>' + escapeText((window.feedvaneAdmin && window.feedvaneAdmin.strings.previewEmpty) || 'No products found.') + '</p>';
 						return;
 					}
-					var html = '<table class="widefat striped feedmint-table"><thead><tr>' +
-						'<th>SKU / ID</th><th>Before Title</th><th>After Title</th><th class="feedmint-col-price">Price</th><th>Auto Labels</th><th>Status</th></tr></thead><tbody>';
+					var html = '<table class="widefat striped feedvane-table"><thead><tr>' +
+						'<th>SKU / ID</th><th>Before Title</th><th>After Title</th><th class="feedvane-col-price">Price</th><th>Auto Labels</th><th>Status</th></tr></thead><tbody>';
 					json.data.items.forEach(function (row) {
 						var labels = row.customLabels || {};
 						var labelStr = Object.keys(labels).map(function (k) { return k + '=' + labels[k]; }).join(', ');
 						var status = row.excluded
-							? '<span class="feedmint-badge feedmint-badge-critical">' + escapeText(row.excludeReason || 'Excluded') + '</span>'
-							: '<span class="feedmint-badge feedmint-trust-badge-pass">INCLUDED</span>';
+							? '<span class="feedvane-badge feedvane-badge-critical">' + escapeText(row.excludeReason || 'Excluded') + '</span>'
+							: '<span class="feedvane-badge feedvane-trust-badge-pass">INCLUDED</span>';
 						html += '<tr><td><code>' + escapeText(row.id) + '</code></td>' +
 							'<td>' + escapeText(row.titleBefore) + '</td>' +
 							'<td><strong>' + escapeText(row.titleAfter) + '</strong></td>' +
-							'<td class="feedmint-col-price">' + escapeText(row.price) + '</td>' +
+							'<td class="feedvane-col-price">' + escapeText(row.price) + '</td>' +
 							'<td>' + (labelStr ? '<code>' + escapeText(labelStr) + '</code>' : '—') + '</td>' +
 							'<td>' + status + '</td></tr>';
 					});
@@ -335,22 +335,22 @@
 				.catch(function () {
 					previewBtn.disabled = false;
 					previewBox.hidden = false;
-					previewBox.textContent = window.feedmintAdmin.strings.failed;
+					previewBox.textContent = window.feedvaneAdmin.strings.failed;
 				});
 		});
 	}
 
 	// Tab 4: 1-click Enable Variation JSON-LD Fixer
-	var quickFixBtn = document.getElementById('feedmint-quick-enable-fixer');
-	if (quickFixBtn && window.feedmintAdmin) {
+	var quickFixBtn = document.getElementById('feedvane-quick-enable-fixer');
+	if (quickFixBtn && window.feedvaneAdmin) {
 		quickFixBtn.addEventListener('click', function () {
-			var statusEl = document.getElementById('feedmint-live-status');
+			var statusEl = document.getElementById('feedvane-live-status');
 			quickFixBtn.disabled = true;
 			var body = new URLSearchParams();
-			body.set('action', 'feedmint_quick_enable_fixer');
-			body.set('nonce', window.feedmintAdmin.nonce);
+			body.set('action', 'feedvane_quick_enable_fixer');
+			body.set('nonce', window.feedvaneAdmin.nonce);
 			body.set('mode', quickFixBtn.getAttribute('data-mode') || 'both');
-			fetch(window.feedmintAdmin.ajaxUrl, {
+			fetch(window.feedvaneAdmin.ajaxUrl, {
 				method: 'POST',
 				credentials: 'same-origin',
 				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
@@ -365,7 +365,7 @@
 				})
 				.catch(function () {
 					quickFixBtn.disabled = false;
-					if (statusEl) statusEl.textContent = window.feedmintAdmin.strings.failed;
+					if (statusEl) statusEl.textContent = window.feedvaneAdmin.strings.failed;
 				});
 		});
 	}
@@ -377,22 +377,22 @@
 		if (code === 'PRICE_MISMATCH') {
 			m = msg.match(/^Feed:\s*(.+?)\s+vs\s+Live\s*\((.+?)\):\s*(.+?)\.?$/);
 			if (m) {
-				return '<div class="feedmint-diff-pair">' +
-					'<span class="feedmint-diff-cell"><strong>Feed XML</strong> ' + escapeText(m[1]) + '</span>' +
-					'<span class="feedmint-diff-cell feedmint-diff-live"><strong>' + escapeText(m[2]) + '</strong> ' + escapeText(m[3]) + '</span>' +
+				return '<div class="feedvane-diff-pair">' +
+					'<span class="feedvane-diff-cell"><strong>Feed XML</strong> ' + escapeText(m[1]) + '</span>' +
+					'<span class="feedvane-diff-cell feedvane-diff-live"><strong>' + escapeText(m[2]) + '</strong> ' + escapeText(m[3]) + '</span>' +
 					'</div>';
 			}
 		}
 		if (code === 'AVAILABILITY_MISMATCH') {
 			m = msg.match(/^Feed says "(.+?)" but live page \((.+?)\) says "(.+?)"\.?$/);
 			if (m) {
-				return '<div class="feedmint-diff-pair">' +
-					'<span class="feedmint-diff-cell"><strong>Feed XML</strong> ' + escapeText(m[1]) + '</span>' +
-					'<span class="feedmint-diff-cell feedmint-diff-live"><strong>' + escapeText(m[2]) + '</strong> ' + escapeText(m[3]) + '</span>' +
+				return '<div class="feedvane-diff-pair">' +
+					'<span class="feedvane-diff-cell"><strong>Feed XML</strong> ' + escapeText(m[1]) + '</span>' +
+					'<span class="feedvane-diff-cell feedvane-diff-live"><strong>' + escapeText(m[2]) + '</strong> ' + escapeText(m[3]) + '</span>' +
 					'</div>';
 			}
 		}
-		return '<div class="feedmint-finding-msg">' + escapeText(msg) + '</div>';
+		return '<div class="feedvane-finding-msg">' + escapeText(msg) + '</div>';
 	}
 
 	function renderStoreTrustHtml(trust) {
@@ -402,23 +402,23 @@
 		var gradeRaw = String(trust.grade || 'unverifiable');
 		var grade = ['strong', 'needs-attention', 'high-risk', 'unverifiable'].indexOf(gradeRaw) !== -1 ? gradeRaw : 'unverifiable';
 		var labels = { strong: 'Strong', 'needs-attention': 'Needs Attention', 'high-risk': 'High Risk', unverifiable: 'Unverifiable' };
-		var html = '<div class="feedmint-card feedmint-trust-card" id="feedmint-store-trust">' +
-			'<div class="feedmint-trust-head"><div><h3>Store Trust &amp; GMC Misrepresentation Policy Check</h3>' +
+		var html = '<div class="feedvane-card feedvane-trust-card" id="feedvane-store-trust">' +
+			'<div class="feedvane-trust-head"><div><h3>Store Trust &amp; GMC Misrepresentation Policy Check</h3>' +
 			'<p class="description">Passed ' + escapeText(trust.passed || 0) + ' of ' + escapeText(trust.total || trust.checks.length) +
 			' policy checks for ' + escapeText(trust.origin || '') + '.</p></div>' +
-			'<div class="feedmint-trust-score-box"><span class="feedmint-trust-score">' + escapeText(trust.score || 0) + '/100</span>' +
-			'<span class="feedmint-badge feedmint-trust-grade-' + grade + '">' + escapeText(labels[grade]) + '</span></div></div>' +
-			'<div class="feedmint-trust-grid">';
+			'<div class="feedvane-trust-score-box"><span class="feedvane-trust-score">' + escapeText(trust.score || 0) + '/100</span>' +
+			'<span class="feedvane-badge feedvane-trust-grade-' + grade + '">' + escapeText(labels[grade]) + '</span></div></div>' +
+			'<div class="feedvane-trust-grid">';
 		trust.checks.forEach(function (chk) {
 			var sRaw = String(chk.status || 'unverifiable');
 			var st = ['pass', 'warn', 'fail', 'unverifiable'].indexOf(sRaw) !== -1 ? sRaw : 'unverifiable';
 			var url = safeHttpUrl(chk.url);
-			html += '<div class="feedmint-trust-item feedmint-trust-status-' + st + '">' +
-				'<div class="feedmint-trust-item-head"><strong>' + escapeText(chk.label || '') + '</strong>' +
-				'<span class="feedmint-badge feedmint-trust-badge-' + st + '">' + escapeText(st.toUpperCase()) + '</span></div>' +
-				'<p class="feedmint-trust-msg">' + escapeText(chk.message || '') + '</p>' +
-				(chk.hint ? '<small class="feedmint-hint">' + escapeText(chk.hint) + '</small>' : '') +
-				(url ? '<div class="feedmint-trust-url"><a href="' + escapeText(url) + '" target="_blank" rel="noopener noreferrer">' + escapeText(url) + '</a></div>' : '') +
+			html += '<div class="feedvane-trust-item feedvane-trust-status-' + st + '">' +
+				'<div class="feedvane-trust-item-head"><strong>' + escapeText(chk.label || '') + '</strong>' +
+				'<span class="feedvane-badge feedvane-trust-badge-' + st + '">' + escapeText(st.toUpperCase()) + '</span></div>' +
+				'<p class="feedvane-trust-msg">' + escapeText(chk.message || '') + '</p>' +
+				(chk.hint ? '<small class="feedvane-hint">' + escapeText(chk.hint) + '</small>' : '') +
+				(url ? '<div class="feedvane-trust-url"><a href="' + escapeText(url) + '" target="_blank" rel="noopener noreferrer">' + escapeText(url) + '</a></div>' : '') +
 				'</div>';
 		});
 		html += '</div></div>';
@@ -435,23 +435,23 @@
 		var checked = s.checked != null ? s.checked : (pc.checked || 0);
 
 		var html = renderStoreTrustHtml(data.storeTrust);
-		html += '<div class="feedmint-card"><h3>Latest Live URL Check Results (SKU Feed vs Live)</h3>';
-		html += '<div class="feedmint-metrics">' +
-			'<div class="feedmint-metric feedmint-metric-score"><span class="feedmint-metric-label">Live Readiness Score</span><strong>' + score + '</strong></div>' +
-			'<div class="feedmint-metric"><span class="feedmint-metric-label">SKUs Checked</span><strong>' + escapeText(checked) + '</strong></div>' +
-			'<div class="feedmint-metric feedmint-metric-critical"><span class="feedmint-metric-label">Critical</span><strong>' + escapeText(s.critical || 0) + '</strong></div>' +
-			'<div class="feedmint-metric feedmint-metric-warning"><span class="feedmint-metric-label">Warnings</span><strong>' + escapeText(s.warning || 0) + '</strong></div>' +
-			'<div class="feedmint-metric feedmint-metric-info"><span class="feedmint-metric-label">Unverifiable</span><strong>' + escapeText(s.unverifiable || 0) + '</strong></div>' +
+		html += '<div class="feedvane-card"><h3>Latest Live URL Check Results (SKU Feed vs Live)</h3>';
+		html += '<div class="feedvane-metrics">' +
+			'<div class="feedvane-metric feedvane-metric-score"><span class="feedvane-metric-label">Live Readiness Score</span><strong>' + score + '</strong></div>' +
+			'<div class="feedvane-metric"><span class="feedvane-metric-label">SKUs Checked</span><strong>' + escapeText(checked) + '</strong></div>' +
+			'<div class="feedvane-metric feedvane-metric-critical"><span class="feedvane-metric-label">Critical</span><strong>' + escapeText(s.critical || 0) + '</strong></div>' +
+			'<div class="feedvane-metric feedvane-metric-warning"><span class="feedvane-metric-label">Warnings</span><strong>' + escapeText(s.warning || 0) + '</strong></div>' +
+			'<div class="feedvane-metric feedvane-metric-info"><span class="feedvane-metric-label">Unverifiable</span><strong>' + escapeText(s.unverifiable || 0) + '</strong></div>' +
 			'</div>';
 
 		if (pc.capped) {
-			html += '<div class="feedmint-inline-banner feedmint-warn-banner">' +
+			html += '<div class="feedvane-inline-banner feedvane-warn-banner">' +
 				'Partial Coverage: checked ' + escapeText(pc.checked) +
 				' of ' + escapeText(pc.total) + ' SKUs (deterministic priority sample). Unchecked SKUs are not claimed clean.' +
 				'</div>';
 		}
 		if (data.findingsTruncated) {
-			html += '<div class="feedmint-inline-banner feedmint-warn-banner">' +
+			html += '<div class="feedvane-inline-banner feedvane-warn-banner">' +
 				'Stored findings table capped at 500 rows (showing first 100 below). Summary counts above reflect every checked SKU.' +
 				'</div>';
 		}
@@ -460,16 +460,16 @@
 		if (findings.length === 0) {
 			html += '<p>Zero issues detected across checked items.</p>';
 		} else {
-			html += '<table class="widefat striped feedmint-table" id="feedmint-cloud-table"><thead><tr>' +
+			html += '<table class="widefat striped feedvane-table" id="feedvane-cloud-table"><thead><tr>' +
 				'<th>Severity</th><th>SKU / Product</th><th>Code</th><th>Feed vs Live &amp; Fix Hint</th><th>URL</th></tr></thead><tbody>';
 			findings.slice(0, 100).forEach(function (f) {
 				var rawSev = String(f.severity || 'warning').toLowerCase();
 				var sev = (rawSev === 'critical' || rawSev === 'warning' || rawSev === 'unverifiable') ? rawSev : 'warning';
 				var url = safeHttpUrl(f.link);
 				var skuCell = escapeText(f.itemId || '') + (f.title ? '<br /><small>' + escapeText(f.title) + '</small>' : '');
-				var hintHtml = f.hint ? '<small class="feedmint-hint">' + escapeText(f.hint) + '</small>' : '';
+				var hintHtml = f.hint ? '<small class="feedvane-hint">' + escapeText(f.hint) + '</small>' : '';
 				var urlCell = url ? '<a href="' + escapeText(url) + '" class="button button-small" target="_blank" rel="noopener noreferrer">Open URL</a>' : '—';
-				html += '<tr><td><span class="feedmint-badge feedmint-badge-' + sev + '">' +
+				html += '<tr><td><span class="feedvane-badge feedvane-badge-' + sev + '">' +
 					escapeText(sev.toUpperCase()) + '</span></td>' +
 					'<td>' + skuCell + '</td>' +
 					'<td><code>' + escapeText(f.code || '') + '</code></td>' +
@@ -483,24 +483,24 @@
 	}
 
 	function setLiveCheckButtonsDisabled(disabled) {
-		var runEl = document.getElementById('feedmint-run-live-check');
-		var recheckEl = document.getElementById('feedmint-purge-and-recheck');
+		var runEl = document.getElementById('feedvane-run-live-check');
+		var recheckEl = document.getElementById('feedvane-purge-and-recheck');
 		if (runEl) runEl.disabled = disabled;
 		if (recheckEl) recheckEl.disabled = disabled;
 	}
 
 	function pollRun(runId, statusEl, resultsEl, options) {
 		var opts = options || {};
-		var strings = (window.feedmintAdmin && window.feedmintAdmin.strings) || {};
+		var strings = (window.feedvaneAdmin && window.feedvaneAdmin.strings) || {};
 		var prefix = opts.stepPrefix || '';
 		var done = typeof opts.onDone === 'function' ? opts.onDone : function () {};
 
 		var body = new URLSearchParams();
-		body.set('action', 'feedmint_poll_live_check');
-		body.set('nonce', window.feedmintAdmin.nonce);
+		body.set('action', 'feedvane_poll_live_check');
+		body.set('nonce', window.feedvaneAdmin.nonce);
 		body.set('runId', runId);
 
-		fetch(window.feedmintAdmin.ajaxUrl, {
+		fetch(window.feedvaneAdmin.ajaxUrl, {
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
@@ -552,7 +552,7 @@
 
 	function runLiveCheck(statusEl, resultsEl, options) {
 		var opts = options || {};
-		var strings = (window.feedmintAdmin && window.feedmintAdmin.strings) || {};
+		var strings = (window.feedvaneAdmin && window.feedvaneAdmin.strings) || {};
 		var prefix = opts.stepPrefix || '';
 		var done = typeof opts.onDone === 'function' ? opts.onDone : function () {};
 
@@ -561,10 +561,10 @@
 		}
 
 		var body = new URLSearchParams();
-		body.set('action', 'feedmint_run_live_check');
-		body.set('nonce', window.feedmintAdmin.nonce);
+		body.set('action', 'feedvane_run_live_check');
+		body.set('nonce', window.feedvaneAdmin.nonce);
 
-		fetch(window.feedmintAdmin.ajaxUrl, {
+		fetch(window.feedvaneAdmin.ajaxUrl, {
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
@@ -608,11 +608,11 @@
 			});
 	}
 
-	var runBtn = document.getElementById('feedmint-run-live-check');
-	if (runBtn && window.feedmintAdmin) {
+	var runBtn = document.getElementById('feedvane-run-live-check');
+	if (runBtn && window.feedvaneAdmin) {
 		runBtn.addEventListener('click', function () {
-			var statusEl = document.getElementById('feedmint-live-status');
-			var resultsEl = document.getElementById('feedmint-cloud-results');
+			var statusEl = document.getElementById('feedvane-live-status');
+			var resultsEl = document.getElementById('feedvane-cloud-results');
 			setLiveCheckButtonsDisabled(true);
 			runLiveCheck(statusEl, resultsEl, {
 				onDone: function () {
